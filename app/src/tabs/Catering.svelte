@@ -9,6 +9,8 @@
   import Field from "../components/Field.svelte";
   import Pill from "../components/Pill.svelte";
 
+  let { readonly = false } = $props();
+
   const events = $derived(wd.data.events || []);
   let selEvent = $state("");
   $effect(() => {
@@ -74,7 +76,7 @@
   const cheapest = $derived(rows.length ? Math.min(...rows.map((r) => r.cost)) : null);
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
   {#if events.length > 1}
     <div class="flex gap-2 flex-wrap">
       {#each events as e (e.id)}
@@ -88,6 +90,7 @@
     </div>
   {/if}
 
+  <fieldset class="wb-fs" disabled={readonly}>
   <Card>
     <div class="wb-serif" style="font-size:20px;font-weight:600">
       Headcount — {selEventObj ? `${selEventObj.icon || ""} ${selEventObj.name}` : "Catering"}
@@ -174,4 +177,5 @@
       </div>
     {/if}
   </Card>
+  </fieldset>
 </div>

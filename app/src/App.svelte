@@ -2,7 +2,7 @@
   // root state machine — port of legacy WeddingApp:
   // loading → admin → gate → guest kiosk (rsvp/checkin) → login → planner
   import { theme, C, initTheme } from "./stores/theme.svelte.js";
-  import { app, initApp, openWedding, switchWedding, enterWedding, login, logout } from "./stores/session.svelte.js";
+  import { app, initApp, openWedding, switchWedding, enterWedding, login, logout, clearJoin } from "./stores/session.svelte.js";
   import { LIGHT, DARK } from "./lib/constants.js";
   import Gate from "./screens/Gate.svelte";
   import Login from "./screens/Login.svelte";
@@ -10,6 +10,7 @@
   import GuestRSVP from "./screens/GuestRSVP.svelte";
   import GuestCheckIn from "./screens/GuestCheckIn.svelte";
   import AdminPanel from "./screens/AdminPanel.svelte";
+  import Join from "./screens/Join.svelte";
 
   // push the palette into CSS custom properties + keep the phone status-bar
   // colour and native form colorScheme in step with the theme
@@ -39,8 +40,18 @@
   <GuestCheckIn onBack={() => (app.guestMode = null)} locked={app.guestLock} />
 {:else if app.guestMode === "rsvp"}
   <GuestRSVP onBack={() => (app.guestMode = null)} locked={app.guestLock} />
+{:else if app.joinToken}
+  <Join
+    wedding={app.wedding}
+    token={app.joinToken}
+    onJoined={(id) => {
+      clearJoin();
+      login(id);
+    }}
+    onCancel={clearJoin}
+  />
 {:else if !app.session}
   <Login onLogin={login} onSwitch={switchWedding} wedding={app.wedding} />
 {:else}
-  <Planner role={app.session.role} onLogout={logout} wedding={app.wedding} />
+  <Planner session={app.session} onLogout={logout} wedding={app.wedding} />
 {/if}

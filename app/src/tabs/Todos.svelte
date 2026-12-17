@@ -9,6 +9,8 @@
   import Pill from "../components/Pill.svelte";
   import Stat from "../components/Stat.svelte";
 
+  let { readonly = false } = $props();
+
   const todos = $derived(wd.data.todos || []);
   let form = $state({ title: "", due: "", assignee: "" });
   let filter = $state("open");
@@ -42,13 +44,14 @@
   );
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
   <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
     <Stat label="Tasks" value={todos.length} />
     <Stat label="Done" value={doneCount} tone={C.green} sub={todos.length ? `${Math.round((doneCount / todos.length) * 100)}% complete` : undefined} />
     <Stat label="Overdue" value={todos.filter(isOverdue).length} tone={todos.some(isOverdue) ? C.red : C.green} />
   </div>
 
+  {#if !readonly}
   <Card>
     <div class="mb-3 wb-serif" style="font-size:20px;font-weight:600">Add a task</div>
     <div class="grid md:grid-cols-5 gap-3 items-end">
@@ -66,6 +69,7 @@
       </div>
     </div>
   </Card>
+  {/if}
 
   <div class="flex gap-2 flex-wrap">
     {#each [["open", "Open"], ["done", "Done"], ["all", "All"]] as [k, label] (k)}
@@ -78,6 +82,7 @@
     {/each}
   </div>
 
+  <fieldset class="wb-fs" disabled={readonly}>
   {#if shown.length === 0}
     <Card>
       <span style="color:{C.muted}">
@@ -86,7 +91,7 @@
     </Card>
   {:else}
     <Card style="padding:14px">
-      <div class="grid gap-2">
+      <div class="grid grid-cols-1 gap-2">
         {#each shown as t (t.id)}
           {@const overdue = isOverdue(t)}
           <div class="flex flex-wrap items-center gap-2 p-2" style="background:{t.done ? C.greenSoft : C.soft};border:1px solid {overdue ? C.red : C.line};border-radius:8px">
@@ -114,4 +119,5 @@
       </div>
     </Card>
   {/if}
+  </fieldset>
 </div>

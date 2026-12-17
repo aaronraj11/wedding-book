@@ -16,7 +16,7 @@
   import InvitePanel from "./InvitePanel.svelte";
   import FamilyTree from "./FamilyTree.svelte";
 
-  let { side } = $props();
+  let { side, readonly = false } = $props();
 
   let form = $state({ name: "", side: "bride", group: "", invitedPax: 1, phone: "", members: [{ name: "", type: "adult" }] });
   $effect(() => {
@@ -186,7 +186,8 @@
     );
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
+  {#if !readonly}
   <Card>
     <div class="mb-3 wb-serif" style="font-size:20px;font-weight:600">
       Add a guest
@@ -257,6 +258,7 @@
   </Card>
 
   <InvitePanel {pool} />
+  {/if}
 
   {#if clashes.inviteDupes.length || clashes.withinDupes.length || clashes.acrossDupes.length}
     <Card style="border-color:{C.gold}">
@@ -297,12 +299,14 @@
         </button>
       {/each}
     </div>
+    {#if !readonly}
     <button
       onclick={() => (manageGroups = !manageGroups)}
       style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid {manageGroups ? C.green : C.line};background:{manageGroups ? C.greenSoft : C.card};color:{manageGroups ? C.green : C.muted};cursor:pointer"
     >
       🏷️ Groups
     </button>
+    {/if}
     {#each filters as [k, label] (k)}
       <button
         onclick={() => (filter = k)}
@@ -320,7 +324,7 @@
       {#if groupsInUse.length === 0}
         <span class="text-sm" style="color:{C.muted}">No groups assigned yet.</span>
       {:else}
-        <div class="grid gap-2">
+        <div class="grid grid-cols-1 gap-2">
           {#each groupsInUse as [name, list] (name)}
             <div class="p-2" style="background:{C.soft};border:1px solid {C.line};border-radius:8px">
               <div class="flex flex-wrap items-center gap-2">
@@ -418,6 +422,7 @@
     <FamilyTree pool={shown} {side} coupleName={wd.data.settings.couple} />
   {/if}
 
+  <fieldset class="wb-fs" disabled={readonly}>
   {#if view === "list"}
     {#each shown as g (g.id)}
       <Card style="padding:14px">
@@ -442,7 +447,7 @@
           {#if g.invitedAt}
             <Pill tone="green">📨 Invited {new Date(g.invitedAt).toLocaleDateString("en-MY", { day: "numeric", month: "short" })}</Pill>
           {/if}
-          <div class="ml-auto flex gap-2 items-center">
+          <div class="ml-auto flex flex-wrap gap-2 items-center justify-end">
             {#if g.phone}
               <button
                 onclick={() => sendWhatsApp(g)}
@@ -460,10 +465,12 @@
                 {label}
               </button>
             {/each}
-            <Btn kind="ghost" small onclick={() => (editId = editId === g.id ? null : g.id)}>
-              {editId === g.id ? "Done" : "✏️ Edit"}
-            </Btn>
-            <Btn kind="danger" small onclick={() => (confirmDelete = confirmDelete === g.id ? null : g.id)}>✕</Btn>
+            {#if !readonly}
+              <Btn kind="ghost" small onclick={() => (editId = editId === g.id ? null : g.id)}>
+                {editId === g.id ? "Done" : "✏️ Edit"}
+              </Btn>
+              <Btn kind="danger" small onclick={() => (confirmDelete = confirmDelete === g.id ? null : g.id)}>✕</Btn>
+            {/if}
           </div>
         </div>
 
@@ -592,4 +599,5 @@
       </Card>
     {/each}
   {/if}
+  </fieldset>
 </div>

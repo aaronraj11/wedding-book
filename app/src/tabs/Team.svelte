@@ -12,6 +12,8 @@
   import Pill from "../components/Pill.svelte";
   import Stat from "../components/Stat.svelte";
 
+  let { readonly = false } = $props();
+
   let newCat = $state("");
   let newRole = $state({}); // categoryId -> title being typed
   let confirmDeleteCat = $state(null);
@@ -61,7 +63,7 @@
   }
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
   <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
     <Stat label="Roles" value={allRoles.length} sub={`across ${team.length} categories`} />
     <Stat label="Assigned" value={filled} tone={C.green} sub={allRoles.length ? `${Math.round((filled / allRoles.length) * 100)}% filled` : undefined} />
@@ -76,6 +78,7 @@
     </div>
   {/if}
 
+  <fieldset class="wb-fs" disabled={readonly}>
   {#if team.length === 0}
     <Card>
       <div class="wb-serif" style="font-size:20px;font-weight:600">Build your wedding-day team</div>
@@ -117,7 +120,7 @@
         </div>
       {/if}
 
-      <div class="grid gap-2">
+      <div class="grid grid-cols-1 gap-2">
         {#each cat.roles as r (r.id)}
           <div class="p-2" style="background:{(r.person || '').trim() ? C.greenSoft : C.soft};border:1px solid {C.line};border-radius:8px">
             <div class="flex flex-wrap items-center gap-2">
@@ -183,4 +186,5 @@
       a role turns green once someone's name is on it.
     </p>
   </Card>
+  </fieldset>
 </div>

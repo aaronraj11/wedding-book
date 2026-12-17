@@ -8,7 +8,7 @@
   import Pill from "../components/Pill.svelte";
   import Stat from "../components/Stat.svelte";
 
-  let { side } = $props();
+  let { side, readonly = false } = $props();
 
   const pool = $derived(side ? wd.data.guests.filter((g) => g.side === side) : wd.data.guests);
   const patch = (id, p) => up({ guests: wd.data.guests.map((g) => (g.id === id ? { ...g, ...p } : g)) });
@@ -24,7 +24,7 @@
   const timeOf = (ts) => new Date(ts).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" });
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
     <Stat
       label="Arrived"
@@ -41,6 +41,7 @@
     <Stat label="Gift pledges" value={RM(pledgeCash + pledgeQr)} sub={`${RM(pledgeCash)} cash · ${RM(pledgeQr)} QR`} tone={C.gold} />
   </div>
 
+  <fieldset class="wb-fs" disabled={readonly}>
   <Card>
     <div class="wb-serif" style="font-size:20px;font-weight:600">
       🎟️ Arrivals
@@ -56,7 +57,7 @@
         No one has checked in yet. Guests check in from the app's front screen — or set up a tablet at the entrance.
       </span>
     {:else}
-      <div class="grid gap-2">
+      <div class="grid grid-cols-1 gap-2">
         {#each arrived as g (g.id)}
           {@const expected = num(g.confirmedPax || g.invitedPax || 1)}
           {@const match = num(g.checkedInPax) === expected}
@@ -96,4 +97,5 @@
       </div>
     {/if}
   </Card>
+  </fieldset>
 </div>

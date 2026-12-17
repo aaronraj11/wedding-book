@@ -6,12 +6,19 @@ A wedding planning web app for couples and their helpers — guest lists, RSVPs,
 
 ## How it's used
 
-Each wedding gets its own **wedding code** (like a private room name). Opening the site the first time asks you to create a wedding or enter a code. A wedding has four planner roles, each with its own passcode:
+Each wedding gets its own **wedding code** (like a private room name). Opening the site the first time asks you to create a wedding or enter a code. Everyone who plans gets their own name and 4-digit PIN. Signing in shows a "Who's planning today?" screen: tap your name, enter your PIN, and the home screen shows one tile per area you can open.
 
-| Role | Access |
+**People & access** (owners only) is where you add someone. Adding a person creates a one-time invite link (send it on WhatsApp, share or copy). Opening the link lets them choose their PIN; the link then stops working, and expires after 7 days if unused. A forgotten PIN is fixed the same way with a reset link. Each person gets a starting template, then can be fine-tuned per area (None / View / Edit):
+
+| Template | Access |
 |---|---|
-| Bride / Groom | Everything — guests, catering, budget, gifts, data tools |
-| Bride's / Groom's Accountant | Their side's guest list, RSVPs, and gift money |
+| Owner | Everything, including People & access |
+| Side accountant | Guests and gift money for one side, Day-of view |
+| Coordinator | To-dos, team and day-of; guests and catering view-only |
+| Usher | Day-of check-in only |
+| Family viewer | Guests and team, view-only |
+
+Guests and gift money can be limited to the bride's or groom's side. View-only areas show everything with the edit controls disabled. A brand-new wedding asks the first person for their name and PIN and makes them owner. Weddings created before this change are migrated automatically: the old bride/groom/accountant passcodes become people named "Bride", "Groom" and so on, who sign in once with their old passcode and then choose a PIN. Rename them in People & access afterwards.
 
 Deep-link a specific wedding with `?w=<code>` — e.g. `https://wedding-book.aaronraj.workers.dev?w=aaron-joan`. Guests use the locked kiosk links (`&p=rsvp` / `&p=checkin`) to reply to their invitation or check in on the day, including an optional cash/QR monetary gift pledge.
 
@@ -40,7 +47,8 @@ Deep-link a specific wedding with `?w=<code>` — e.g. `https://wedding-book.aar
 - **`legacy/`** — the retired single-file React app, kept as reference/rollback.
 - **Storage** — Firebase Firestore (project `wedding-planner-992a3`), anonymous auth. All docs live in the `kv` collection as `{ value: <JSON string> }`:
   - `w:<code>:data` — one wedding's full planning data
-  - `w:<code>:accounts` — that wedding's role passcode hashes
+  - `w:<code>:people` — planners: name, PIN hash (PBKDF2), per-area access, side, pending invite (token hash only)
+  - `w:<code>:accounts` — legacy role passcode hashes, read once to migrate into `people`
   - `w:<code>:meta` — registration record (couple, created date)
   - `registry` — list of all weddings, read by master control
 - Sessions, theme, and last-opened wedding stay in `localStorage` per device.
@@ -71,4 +79,4 @@ Hosted on Cloudflare Workers (static assets). The repo is connected to Cloudflar
 
 ## Security model (honest version)
 
-This is a trust-your-team app, not a bank. Everything runs client-side: wedding codes act as space keys, role passcodes and admin credentials are stored as light hashes (not plain text, but not strong cryptography either), and the Firestore rules let any anonymous visitor of the app read/write the `kv` collection. Fine for family and friends planning a wedding; if it ever becomes a public product, move to real server-side auth (Firebase email accounts + per-wedding membership rules).
+This is a trust-your-team app, not a bank. Everything runs client-side: wedding codes act as space keys, PINs are stored as salted PBKDF2 hashes and admin credentials as light hashes, but a 4-digit PIN is guessable offline by anyone who can read the data, and access levels are enforced in the app UI, not by the database, and the Firestore rules let any anonymous visitor of the app read/write the `kv` collection. Fine for family and friends planning a wedding; if it ever becomes a public product, move to real server-side auth (Firebase email accounts + per-wedding membership rules).

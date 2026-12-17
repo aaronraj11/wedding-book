@@ -49,7 +49,7 @@
   {#if manage && isCouple}
     <Card className="mt-3">
       <div class="mb-2 wb-serif" style="font-size:18px;font-weight:600">Your events</div>
-      <div class="grid gap-2">
+      <div class="grid grid-cols-1 gap-2">
         {#each events as e (e.id)}
           <div class="flex flex-wrap items-center gap-2 p-2" style="background:{C.soft};border:1px solid {C.line};border-radius:8px">
             <select class="wb-input" style="width:64px;padding:4px 6px" value={e.icon || "🎉"} onchange={(ev) => patchEv(e.id, { icon: ev.target.value })}>

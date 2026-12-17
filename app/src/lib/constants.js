@@ -4,7 +4,8 @@ import { uid } from "./utils.js";
 // every wedding gets its own space in the shared database, identified by a wedding code.
 // unlike the legacy app (module-global WEDDING), the code is always passed explicitly.
 export const DATA_KEY = (code) => `w:${code}:data`; // shared: one wedding's planning data
-export const ACCT_KEY = (code) => `w:${code}:accounts`; // shared: one wedding's role passcodes
+export const ACCT_KEY = (code) => `w:${code}:accounts`; // shared: the old role passcodes (read once to migrate into PEOPLE_KEY)
+export const PEOPLE_KEY = (code) => `w:${code}:people`; // shared: people, permissions, PIN hashes, pending invites
 export const META_KEY = (code) => `w:${code}:meta`; // shared: wedding registration record
 export const SESSION_KEY = "wedding-planner:session"; // personal: who is logged in on this device
 export const WEDDING_KEY = "wedding-planner:wedding"; // personal: last-opened wedding code on this device
@@ -53,13 +54,6 @@ export const DARK = {
   waBorder: "#335843",
   waText: "#C4E6CF",
   waBtn: "#53C07E",
-};
-
-export const ROLES = {
-  bride: { label: "Bride", icon: "🌸", side: null, tabs: ["overview", "guests", "catering", "budget", "todo", "team", "gifts", "dayof", "data"] },
-  groom: { label: "Groom", icon: "🤵", side: null, tabs: ["overview", "guests", "catering", "budget", "todo", "team", "gifts", "dayof", "data"] },
-  brideAcct: { label: "Bride's Accountant", icon: "📒", side: "bride", tabs: ["overview", "guests", "gifts", "dayof"] },
-  groomAcct: { label: "Groom's Accountant", icon: "📗", side: "groom", tabs: ["overview", "guests", "gifts", "dayof"] },
 };
 
 export const EMPTY = {

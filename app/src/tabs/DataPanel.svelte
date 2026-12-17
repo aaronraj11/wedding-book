@@ -12,6 +12,8 @@
   import Card from "../components/Card.svelte";
   import Pill from "../components/Pill.svelte";
 
+  let { readonly = false } = $props();
+
   let msg = $state("");
   let confirmRestore = $state(null); // parsed backup awaiting confirmation
   let guestFileEl = $state(null);
@@ -272,7 +274,7 @@
   }
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
   <Card>
     <div class="wb-serif" style="font-size:20px;font-weight:600">How your data is stored</div>
     <p class="text-sm mt-1" style="color:{C.muted}">
@@ -320,6 +322,7 @@
       </p>
     </Card>
 
+  <fieldset class="wb-fs" disabled={readonly}>
     <Card>
       <div class="wb-serif" style="font-size:18px;font-weight:600">⬆️ Import guest list</div>
       <p class="text-xs mt-1 mb-3" style="color:{C.muted}">
@@ -342,8 +345,10 @@
         Duplicate names already in the app are skipped, so it's safe to re-upload an updated file.
       </p>
     </Card>
+  </fieldset>
   </div>
 
+  <fieldset class="wb-fs" disabled={readonly}>
   <Card>
     <div class="wb-serif" style="font-size:18px;font-weight:600">♻️ Restore from backup</div>
     <p class="text-xs mt-1 mb-3" style="color:{C.muted}">
@@ -442,7 +447,7 @@
     {#if freshTrash.length === 0}
       <span class="text-sm" style="color:{C.muted}">Nothing in the trash. 🎉</span>
     {:else}
-      <div class="grid gap-2">
+      <div class="grid grid-cols-1 gap-2">
         {#each freshTrash as t (t.id)}
           <div class="flex flex-wrap items-center gap-2 p-2" style="background:{C.soft};border:1px solid {C.line};border-radius:8px">
             <Pill>{TRASH_LABELS[t.kind] || t.kind}</Pill>
@@ -460,6 +465,7 @@
       </div>
     {/if}
   </Card>
+  </fieldset>
 
   {#if msg}
     <Card style="border-color:{C.gold}">

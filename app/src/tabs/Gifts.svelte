@@ -9,7 +9,7 @@
   import Pill from "../components/Pill.svelte";
   import Stat from "../components/Stat.svelte";
 
-  let { side } = $props();
+  let { side, readonly = false } = $props();
 
   let extra = $state({ name: "", amount: "", method: "cash", note: "", side: "bride" });
   $effect(() => {
@@ -39,13 +39,14 @@
   const methods = ["cash", "bank transfer", "e-wallet", "cheque", "other"];
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
   <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
     <Stat label={side ? `${cap(side)}'s total` : "Total received"} value={RM(total)} tone={C.gold} />
     <Stat label="Gifts recorded" value={count} />
     <Stat label="Average gift" value={count ? RM(total / count) : RM(0)} />
   </div>
 
+  <fieldset class="wb-fs" disabled={readonly}>
   <Card>
     <div class="wb-serif" style="font-size:20px;font-weight:600">
       Record gifts
@@ -59,7 +60,7 @@
     {#if pool.length === 0}
       <span class="text-sm" style="color:{C.muted}">The guest list is empty — add guests first, then log gifts here.</span>
     {:else}
-      <div class="grid gap-2">
+      <div class="grid grid-cols-1 gap-2">
         {#each pool as g (g.id)}
           <div class="flex flex-wrap items-center gap-2 p-2" style="background:{num(g.giftAmount) > 0 ? C.goldSoft : C.soft};border:1px solid {C.line};border-radius:8px">
             <span class="text-sm font-medium">{g.name}</span>
@@ -129,4 +130,5 @@
       Guest-list gifts: {RM(totalGuest)} · Other gifts: {RM(totalExtra)}
     </div>
   </Card>
+  </fieldset>
 </div>

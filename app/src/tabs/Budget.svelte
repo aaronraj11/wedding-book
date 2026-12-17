@@ -11,7 +11,7 @@
   import Stat from "../components/Stat.svelte";
   import GroupSelect from "../components/GroupSelect.svelte";
 
-  let { stats } = $props();
+  let { stats, readonly = false } = $props();
 
   // preset categories plus any custom ones already in use, for the picker dropdown
   const categoryOptions = $derived(
@@ -142,7 +142,7 @@
   });
 </script>
 
-<div class="grid gap-4">
+<div class="grid grid-cols-1 gap-4">
   {#if events.length > 1}
     <div class="flex gap-2 flex-wrap items-center">
       {#each [["all", "All events"], ...events.map((e) => [e.id, `${e.icon || "🎉"} ${e.name}`])] as [k, label] (k)}
@@ -160,14 +160,15 @@
       {/if}
     </div>
   {/if}
+  <fieldset class="wb-fs" disabled={readonly}>
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
     <Card style="padding:16px">
       <div class="text-xs uppercase tracking-wider mb-1" style="color:{C.muted}">Planned budget</div>
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1 min-w-0">
         <span class="text-sm" style="color:{C.muted}">RM</span>
         <input
           class="wb-input"
-          style="font-size:18px;font-weight:600;padding:4px 8px"
+          style="font-size:18px;font-weight:600;padding:4px 8px;width:100%;min-width:0"
           type="number"
           min="0"
           value={wd.data.budgetTarget || ""}
@@ -193,6 +194,7 @@
       sub={stats.depositsToCollect > 0 ? `+ ${RM(stats.depositsToCollect)} deposits to collect back` : undefined}
     />
   </div>
+  </fieldset>
 
   {#if (wd.data.budget || []).length > 0}
     <Card>
@@ -238,17 +240,17 @@
         <div style="border-top:1px solid {C.line}">
           <div class="grid gap-1 mt-2" style="font-size:13px">
             <div class="flex items-center gap-2 text-xs uppercase tracking-wider" style="color:{C.muted}">
-              <span style="flex:1">Category</span>
-              <span style="width:90px;text-align:right">Estimated</span>
-              <span style="width:90px;text-align:right">Actual</span>
-              <span style="width:90px;text-align:right">Difference</span>
+              <span style="flex:1;min-width:0">Category</span>
+              <span style="width:min(90px,21vw);flex-shrink:0;text-align:right">Estimated</span>
+              <span style="width:min(90px,21vw);flex-shrink:0;text-align:right">Actual</span>
+              <span style="width:min(90px,21vw);flex-shrink:0;text-align:right">Difference</span>
             </div>
             {#each catEstimate as c (c.cat)}
               <div class="flex items-center gap-2 py-1" style="border-top:1px solid {C.line}">
-                <span style="flex:1;color:{C.ink}">{c.cat}</span>
-                <span style="width:90px;text-align:right;color:{C.muted}">{RM(c.budgeted)}</span>
-                <span style="width:90px;text-align:right;color:{C.ink}">{RM(c.actual)}</span>
-                <span style="width:90px;text-align:right;font-weight:600;color:{c.diff >= 0 ? C.green : C.red}">
+                <span style="flex:1;min-width:0;overflow-wrap:anywhere;color:{C.ink}">{c.cat}</span>
+                <span style="width:min(90px,21vw);flex-shrink:0;text-align:right;color:{C.muted}">{RM(c.budgeted)}</span>
+                <span style="width:min(90px,21vw);flex-shrink:0;text-align:right;color:{C.ink}">{RM(c.actual)}</span>
+                <span style="width:min(90px,21vw);flex-shrink:0;text-align:right;font-weight:600;color:{c.diff >= 0 ? C.green : C.red}">
                   {c.diff >= 0 ? "" : "−"}{RM(Math.abs(c.diff))}
                 </span>
               </div>
@@ -259,6 +261,7 @@
     </Card>
   {/if}
 
+  {#if !readonly}
   <Card>
     <div class="mb-3 wb-serif" style="font-size:20px;font-weight:600">Add a vendor / expense</div>
     <div class="grid md:grid-cols-6 gap-3 items-end">
@@ -345,6 +348,7 @@
       this vendor — bride, groom, or anyone else.
     </p>
   </Card>
+  {/if}
 
   {#if visible.length === 0}
     <Card>
@@ -352,6 +356,7 @@
     </Card>
   {/if}
 
+  <fieldset class="wb-fs" disabled={readonly}>
   {#if confirmedByCat.length > 0}
     <div class="wb-serif" style="font-size:22px;font-weight:700;color:{C.green};border-bottom:2px solid {C.green};padding-bottom:3px">
       ✅ Confirmed
@@ -375,6 +380,7 @@
       {@render categoryCard(cat, items)}
     {/each}
   {/if}
+  </fieldset>
 </div>
 
 {#snippet categoryCard(cat, items)}
@@ -385,7 +391,7 @@
         <div class="wb-serif" style="font-size:18px;font-weight:600">{cat}</div>
         <span class="text-xs ml-auto" style="color:{C.muted}">{RM(catPaid)} paid of {RM(catTotal)} total</span>
       </div>
-      <div class="grid gap-2">
+      <div class="grid grid-cols-1 gap-2">
         {#each items as b (b.id)}
           {@const bal = balanceOf(b)}
           {@const settled = num(b.actual) > 0 && bal <= 0}
@@ -406,7 +412,7 @@
               {#if (b.paidBy || "").trim()}
                 <Pill tone={b.paidBy === "Bride" ? "gold" : b.paidBy === "Groom" ? "green" : "neutral"}>💳 {b.paidBy}</Pill>
               {/if}
-              <div class="ml-auto flex items-center gap-2">
+              <div class="ml-auto flex flex-wrap items-center gap-2 justify-end">
                 {#if isShortlisted(b)}
                   <Btn kind="gold" small onclick={() => patch(b.id, { status: "confirmed" })}>✓ Confirm</Btn>
                 {:else}

@@ -3,7 +3,7 @@
   // credentials are stored as scramble() hashes, never as plain text
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { storage } from "../lib/storage.js";
-  import { DATA_KEY, ACCT_KEY, META_KEY } from "../lib/constants.js";
+  import { DATA_KEY, ACCT_KEY, META_KEY, PEOPLE_KEY } from "../lib/constants.js";
   import { scramble, num, RM, downloadBlob } from "../lib/utils.js";
   import { computeStats } from "../lib/stats.js";
   import Btn from "../components/Btn.svelte";
@@ -78,6 +78,7 @@
       // the ONLY place allowed to delete a wedding's data doc — hence the explicit flag
       await storage.delete(DATA_KEY(code), true, { iKnowThisDestroysAWedding: true });
       await storage.delete(ACCT_KEY(code), true);
+      await storage.delete(PEOPLE_KEY(code), true);
       await storage.delete(META_KEY(code), true);
       await saveRegistry($state.snapshot(list).filter((x) => x.code !== code));
       detail = { ...detail, [code]: undefined };

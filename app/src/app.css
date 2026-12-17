@@ -70,3 +70,39 @@ textarea:focus {
   border-color: var(--c-gold);
   background: var(--c-soft);
 }
+
+/* view-only areas wrap their edit controls in <fieldset disabled>: no fieldset chrome */
+fieldset.wb-fs {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+fieldset.wb-fs:disabled input,
+fieldset.wb-fs:disabled select,
+fieldset.wb-fs:disabled textarea {
+  opacity: 1;
+  color: var(--c-ink);
+  -webkit-text-fill-color: var(--c-ink);
+  cursor: default;
+}
+
+/* horizontal chip rows that scroll on phones */
+.wb-noscrollbar {
+  scrollbar-width: none;
+}
+.wb-noscrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* phones: bigger touch targets for the small buttons used across the tabs */
+@media (max-width: 640px) {
+  .wb-btn {
+    min-height: 40px;
+  }
+  .wb-btn-small {
+    min-height: 36px;
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+  }
+}
