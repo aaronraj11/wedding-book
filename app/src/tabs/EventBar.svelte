@@ -1,8 +1,10 @@
 <script>
   // "Your day" timeline inside the home header: every event with its date and
   // countdown, plus one Edit button (owners) that opens a sheet to manage them.
-  // The first event is the main day: its date IS the wedding date
-  // (settings.date), so the two can never disagree.
+  // One event is the main day: its date IS the wedding date (settings.date),
+  // so the two can never disagree. Which one is stored in settings.mainEventId;
+  // older data without it falls back to the event dated on the wedding date,
+  // then to the first event.
   import { C } from "../stores/theme.svelte.js";
   import { wd, up } from "../stores/wedding.svelte.js";
   import { EVENT_ICONS } from "../lib/constants.js";
@@ -16,8 +18,14 @@
   let newEv = $state({ name: "", date: "", icon: "📸" });
 
   const events = $derived(wd.data.events || []);
-  const mainId = $derived(events[0] && events[0].id);
-  const dateOf = (e) => (e.id === mainId ? wd.data.settings.date || e.date || "" : e.date || "");
+  const settings = $derived(wd.data.settings || {});
+  const mainId = $derived(
+    (events.find((e) => e.id === settings.mainEventId) ||
+      (settings.date && events.find((e) => e.date === settings.date)) ||
+      events[0] ||
+      {}).id
+  );
+  const dateOf = (e) => (e.id === mainId ? settings.date || e.date || "" : e.date || "");
 
   const today = () => new Date(new Date().toDateString());
   const daysTo = (d) => (d ? Math.round((new Date(d) - today()) / 86400000) : null);
@@ -39,12 +47,21 @@
 
   const patchEv = (id, p) => up({ events: events.map((e) => (e.id === id ? { ...e, ...p } : e)) });
   function setDate(e, date) {
-    if (e.id === mainId) up({ settings: { ...wd.data.settings, date }, events: events.map((x) => (x.id === e.id ? { ...x, date } : x)) });
+    if (e.id === mainId) up({ settings: { ...settings, date, mainEventId: e.id }, events: events.map((x) => (x.id === e.id ? { ...x, date } : x)) });
     else patchEv(e.id, { date });
+  }
+  function makeMain(e) {
+    const date = e.date || settings.date || "";
+    up({ settings: { ...settings, date, mainEventId: e.id }, events: events.map((x) => (x.id === e.id ? { ...x, date } : x)) });
   }
   function addEv() {
     if (!newEv.name.trim()) return;
-    up({ events: [...events, { id: "ev-" + uid(), name: newEv.name.trim(), date: newEv.date, icon: newEv.icon }] });
+    const ev = { id: "ev-" + uid(), name: newEv.name.trim(), date: newEv.date, icon: newEv.icon };
+    if (!events.length) {
+      // first event becomes the main day and carries the wedding date
+      ev.date = newEv.date || settings.date || "";
+      up({ events: [ev], settings: { ...settings, date: ev.date, mainEventId: ev.id } });
+    } else up({ events: [...events, ev] });
     newEv = { name: "", date: "", icon: "🎉" };
   }
   function removeEv(id) {
@@ -85,7 +102,7 @@
 
 <Sheet {open} title="Your events" onClose={() => (open = false)}>
   <p class="text-xs mb-3" style="color:{C.muted}">
-    The first event is your main day: its date is the wedding date and drives the countdown. Guests are invited to every event unless you untag them on their card.
+    The main day's date is the wedding date: it drives the countdown, RSVP page and invitations. Guests are invited to every event unless you untag them on their card.
   </p>
   <div class="grid grid-cols-1 gap-3">
     {#each events as e (e.id)}
@@ -100,6 +117,9 @@
           <button class="wb-gact wb-evx" aria-label={`Delete ${e.name}`} style="border-color:{C.line};color:{C.red}" onclick={() => removeEv(e.id)}>✕</button>
         {/if}
         <input class="wb-input wb-evdate" type="date" aria-label={`${e.name} date`} value={dateOf(e)} onchange={(ev) => setDate(e, ev.target.value)} />
+        {#if e.id !== mainId}
+          <button class="wb-evmain text-xs font-semibold" style="background:none;border:0;color:{C.green};cursor:pointer;text-decoration:underline;justify-self:start;padding:2px 0" onclick={() => makeMain(e)}>Make this the main day</button>
+        {/if}
       </div>
     {/each}
     <div class="wb-evrow p-3" style="border:1px dashed {C.line};border-radius:12px">

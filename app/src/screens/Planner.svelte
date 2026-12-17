@@ -160,8 +160,8 @@
       {#if view === "home"}
         <!-- header: invitation card -->
         <div class="text-center px-4 py-5 sm:px-6 sm:py-7 relative overflow-hidden" style="background:{C.card};border:1px solid {C.line};border-radius:16px;isolation:isolate">
-          <Sprig corner="bl" size={110} />
-          <Sprig corner="br" size={110} />
+          <Sprig corner="bl" size={72} />
+          <Sprig corner="br" size={72} />
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2 min-w-0">
               <Avatar person={me} size={32} />

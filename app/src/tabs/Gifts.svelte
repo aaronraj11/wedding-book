@@ -30,7 +30,13 @@
   let openList = $state(null); // list view: guest whose entry is open
 
   const pool = $derived(side ? wd.data.guests.filter((g) => g.side === side) : wd.data.guests);
-  const patch = (id, p) => up({ guests: wd.data.guests.map((g) => (g.id === id ? { ...g, ...p } : g)) });
+  // a guest you're editing stays on screen until the filters change, so typing
+  // an amount under "No gift recorded yet" doesn't make them vanish mid-entry
+  let keep = $state([]);
+  const patch = (id, p) => {
+    if (!keep.includes(id)) keep = [...keep, id];
+    up({ guests: wd.data.guests.map((g) => (g.id === id ? { ...g, ...p } : g)) });
+  };
 
   const extras = $derived(side ? wd.data.extraGifts.filter((x) => (x.side || "bride") === side) : wd.data.extraGifts);
   const givers = $derived(pool.filter((g) => num(g.giftAmount) > 0));
@@ -45,7 +51,11 @@
   const showOk = (g, k) =>
     k === "all" || (k === "given" && num(g.giftAmount) > 0) || (k === "none" && !(num(g.giftAmount) > 0)) || (k === "pledged" && num(g.pledgeAmount) > 0);
   const base = $derived(pool.filter((g) => (sideF === "all" || g.side === sideF) && matches(g)));
-  const shown = $derived(base.filter((g) => showOk(g, show)));
+  const shown = $derived(base.filter((g) => showOk(g, show) || keep.includes(g.id)));
+  $effect(() => {
+    show, sideF, q;
+    keep = [];
+  });
   const SHOW = [
     ["all", "Everyone"],
     ["given", "Gift recorded"],
