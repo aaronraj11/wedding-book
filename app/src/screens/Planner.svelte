@@ -335,7 +335,8 @@
       {/if}
       </div>
       {/key}
-      <PageFooter couple={wd.data.settings.couple} date={weddingDate(wd.data)} />
+      <!-- the couple's sign-off closes the home page only, not every area -->
+      {#if view === "home"}<PageFooter couple={wd.data.settings.couple} date={weddingDate(wd.data)} />{/if}
       <DocViewer />
     </div>
     {#if isPhone}
