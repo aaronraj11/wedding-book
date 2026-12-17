@@ -30,7 +30,7 @@
         onOpen(c);
       }
     } catch (e) {
-      err = "Couldn't reach the database — check your connection and try again.";
+      err = `Couldn't reach the database. Check your connection and try again. (${e?.code || e?.message || "unknown error"})`;
     }
     busy = false;
   }

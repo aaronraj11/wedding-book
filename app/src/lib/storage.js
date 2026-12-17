@@ -17,13 +17,29 @@ export const CLIENT_ID = Math.random().toString(36).slice(2) + Date.now().toStri
 // delete flow passes the override flag.
 const WEDDING_DATA_RE = /^w:.+:data$/;
 
+// A one-off read fails with "client is offline" / unavailable when the first
+// connection is slow to come up (common on mobile data or a network switch).
+// Retry those a few times before giving up; other errors surface at once.
+const transient = (e) =>
+  e && (e.code === "unavailable" || e.code === "deadline-exceeded" || /offline/i.test(e.message || ""));
+async function withRetry(fn, tries = 4) {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tries - 1 || !transient(e)) throw e;
+      await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+    }
+  }
+}
+
 export const storage = {
   clientId: CLIENT_ID,
 
   async get(key, shared) {
     if (shared) {
       await authReady;
-      const snap = await getDoc(_doc(key));
+      const snap = await withRetry(() => getDoc(_doc(key)));
       return snap.exists() ? { value: snap.data().value } : null;
     }
     const v = localStorage.getItem(key);
