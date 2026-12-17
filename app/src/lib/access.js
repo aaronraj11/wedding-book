@@ -24,6 +24,7 @@ export const AREAS = [
   { key: "catering", label: "Catering", short: "Catering" },
   { key: "todos", label: "To-dos", short: "To-dos" },
   { key: "team", label: "Team", short: "Team" },
+  { key: "runsheet", label: "Run sheet", short: "Run sheet" },
   { key: "dayof", label: "Day-of", short: "Day-of" },
   { key: "data", label: "Data tools", short: "Data" },
   { key: "people", label: "People & access", short: "People" },
@@ -38,14 +39,14 @@ export const TEMPLATES = {
   accountant: { label: "Side accountant", perms: { ...all("none"), guests: "edit", gifts: "edit", dayof: "view" } },
   coordinator: {
     label: "Coordinator",
-    perms: { ...all("none"), guests: "view", catering: "view", todos: "edit", team: "edit", dayof: "edit" },
+    perms: { ...all("none"), guests: "view", catering: "view", todos: "edit", team: "edit", runsheet: "edit", dayof: "edit" },
   },
   manager: {
     label: "Manager",
-    perms: { ...all("none"), guests: "edit", catering: "edit", todos: "edit", team: "edit", dayof: "edit" },
+    perms: { ...all("none"), guests: "edit", catering: "edit", todos: "edit", team: "edit", runsheet: "edit", dayof: "edit" },
   },
-  usher: { label: "Usher", perms: { ...all("none"), dayof: "edit" } },
-  viewer: { label: "Family viewer", perms: { ...all("none"), guests: "view", team: "view" } },
+  usher: { label: "Usher", perms: { ...all("none"), runsheet: "view", dayof: "edit" } },
+  viewer: { label: "Family viewer", perms: { ...all("none"), guests: "view", team: "view", runsheet: "view" } },
 };
 export const TEMPLATE_KEYS = Object.keys(TEMPLATES);
 export const templateLabel = (t) => (TEMPLATES[t] ? TEMPLATES[t].label : "Custom access");
@@ -53,7 +54,20 @@ export const templateLabel = (t) => (TEMPLATES[t] ? TEMPLATES[t].label : "Custom
 export const INVITE_DAYS = 7;
 
 // ---- permission checks -------------------------------------------------------
-export const levelOf = (person, area) => (person && person.perms && person.perms[area]) || "none";
+// Areas added after people were set up have no stored level yet: it follows the
+// person's role, or for custom access the closest older area.
+const LATER_AREAS = { runsheet: "team" };
+function laterLevel(person, area) {
+  const t = TEMPLATES[person.template];
+  if (t) return t.perms[area] || "none";
+  return (person.perms && person.perms[LATER_AREAS[area]]) || "none";
+}
+export const levelOf = (person, area) => {
+  if (!person) return "none";
+  const v = person.perms && person.perms[area];
+  if (v) return v;
+  return LATER_AREAS[area] ? laterLevel(person, area) : "none";
+};
 export const canView = (person, area) => levelOf(person, area) !== "none";
 export const canEdit = (person, area) => levelOf(person, area) === "edit";
 export const isOwner = (person) => canEdit(person, "people");
@@ -72,7 +86,7 @@ export function initials(name) {
 
 // a person record with every area present (older/edited records may lack some)
 export function withAllAreas(person) {
-  return { ...person, perms: { ...all("none"), ...(person.perms || {}) } };
+  return { ...person, perms: Object.fromEntries(AREA_KEYS.map((k) => [k, levelOf(person, k)])) };
 }
 
 export function newPerson({ name, template = "viewer", scope = "both" }) {

@@ -18,6 +18,8 @@
     roleLabel,
     isOwner,
     inviteExpired,
+    levelOf,
+    withAllAreas,
   } from "../lib/access.js";
   import Btn from "../components/Btn.svelte";
   import Card from "../components/Card.svelte";
@@ -94,7 +96,7 @@
     run(async () => {
       if (area === "people" && level !== "edit" && lastOwner(p))
         return (err = `${p.name} is the only owner. Make someone else an owner first.`);
-      await updatePerson(p.id, (cur) => ({ template: "custom", perms: { ...cur.perms, [area]: level } }));
+      await updatePerson(p.id, (cur) => ({ template: "custom", perms: { ...withAllAreas(cur).perms, [area]: level } }));
     });
 
   const rename = (p, name) =>
@@ -144,9 +146,9 @@
         ? `background:${C.goldSoft};color:${C.gold};border-color:${C.gold}`
         : `background:${C.card};color:${C.muted};border-color:${C.line}`;
   const summary = (p) => {
-    const on = AREAS.filter((a) => p.perms[a.key] !== "none");
-    if (on.length === AREAS.length && AREAS.every((a) => p.perms[a.key] === "edit")) return "Everything";
-    return on.map((a) => a.short + (p.perms[a.key] === "view" ? " (view)" : "")).join(" · ") || "Nothing yet";
+    const on = AREAS.filter((a) => levelOf(p, a.key) !== "none");
+    if (on.length === AREAS.length && AREAS.every((a) => levelOf(p, a.key) === "edit")) return "Everything";
+    return on.map((a) => a.short + (levelOf(p, a.key) === "view" ? " (view)" : "")).join(" · ") || "Nothing yet";
   };
 </script>
 
@@ -300,7 +302,7 @@
       {#if open}
         <div class="grid gap-2 mt-3" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))">
           {#each AREAS as a (a.key)}
-            {@const lv = p.perms[a.key] || "none"}
+            {@const lv = levelOf(p, a.key)}
             <div class="flex items-center justify-between gap-2 p-2" style="background:{C.soft};border:1px solid {C.line};border-radius:10px">
               <span class="text-sm min-w-0">
                 {a.label}

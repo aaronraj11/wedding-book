@@ -381,3 +381,91 @@ export function buildTeamHtml(data, mode) {
 </body>
 </html>`;
 }
+
+// run sheet for one event: a table per block, laid out like a printed run sheet
+export function buildRunsheetHtml(data, event, sheet) {
+  const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const t12 = (hhmm) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || "");
+    if (!m) return "";
+    const h = +m[1];
+    return `${h % 12 || 12}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+  };
+  const dur = (d) => {
+    const n = Number(d);
+    if (!n) return "";
+    const h = Math.floor(n / 60);
+    return h ? `${h}h${n % 60 ? ` ${n % 60}m` : ""}` : `${n} min`;
+  };
+  const blocks = (sheet && sheet.blocks) || [];
+  const count = blocks.reduce((s, b) => s + b.items.length, 0);
+  const dateStr = event && event.date
+    ? new Date(event.date + "T00:00").toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    : "";
+  const body = blocks.length
+    ? blocks
+        .map(
+          (b) => `<h2>${esc(b.name || "Programme")}</h2>
+        <table>
+          <thead><tr><th class="tm">Time</th><th class="du">Dur.</th><th>Programme</th><th class="lo">Location</th><th class="pc">PIC</th><th>Remarks</th></tr></thead>
+          <tbody>${b.items
+            .map(
+              (it) => `<tr>
+              <td class="tm"><b>${esc(t12(it.time))}</b></td>
+              <td class="du">${esc(dur(it.dur))}</td>
+              <td class="pg">${esc(it.title)}</td>
+              <td>${esc(it.location)}</td>
+              <td>${esc(it.pic)}</td>
+              <td class="rm">${esc(it.notes)}</td>
+            </tr>`
+            )
+            .join("")}</tbody>
+        </table>`
+        )
+        .join("")
+    : `<p class="empty">Nothing on this run sheet yet.</p>`;
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Run sheet — ${esc((event && event.name) || "")}</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Jost:wght@400;500;600&display=swap');
+  @page { size: A4 landscape; margin: 9mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Jost', system-ui, sans-serif; color: #443F3A; background: #fff; margin: 0; padding: 28px 30px; }
+  header { text-align: center; margin-bottom: 14px; }
+  .flourish { color: #BC9459; letter-spacing: 8px; font-size: 15px; }
+  h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 28px; font-weight: 700; margin: 6px 0 2px; }
+  .subtitle { font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; color: #BC9459; font-size: 16px; }
+  .totals { font-size: 12px; color: #9A8E82; margin-top: 4px; }
+  h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 19px; font-weight: 700; color: #6B8E7B; border-bottom: 1.5px solid #BC9459; padding-bottom: 3px; margin: 18px 0 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th { text-align: left; text-transform: uppercase; letter-spacing: 1px; font-size: 9px; color: #9A8E82; padding: 4px 6px; border-bottom: 1px solid #EFE7DB; }
+  td { border-bottom: 1px solid #F3EDE4; padding: 6px; vertical-align: top; white-space: pre-wrap; }
+  .tm { width: 70px; white-space: nowrap; } .du { width: 54px; white-space: nowrap; color: #9A8E82; }
+  .lo { width: 110px; } .pc { width: 140px; }
+  .pg { font-weight: 600; width: 200px; } .rm { color: #5E5750; }
+  tr { page-break-inside: avoid; }
+  .empty { color: #9A8E82; font-size: 13px; }
+  footer { margin-top: 20px; text-align: center; color: #B0A698; font-size: 10px; }
+  @media print { body { padding: 0; } .noprint { display: none; } }
+  .noprint { text-align: center; margin-bottom: 14px; }
+  .noprint button { background: #BC9459; color: #fff; border: none; border-radius: 999px; padding: 9px 24px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  @media screen and (max-width: 700px) { body { padding: 14px; } table { font-size: 11px; } .lo, .pc, .pg { width: auto; } }
+</style>
+</head>
+<body>
+  <div class="noprint"><button onclick="window.print()">🖨️ Print / Save as PDF</button></div>
+  <header>
+    <div class="flourish">✿&nbsp;❦&nbsp;✿</div>
+    <h1>${esc(data.settings.couple || "Our Wedding")}</h1>
+    <div class="subtitle">Run sheet · ${esc(((event && event.icon) || "") + " " + ((event && event.name) || ""))}${dateStr ? ` · ${esc(dateStr)}` : ""}</div>
+    <div class="totals"><b>${count}</b> items in <b>${blocks.length}</b> ${blocks.length === 1 ? "block" : "blocks"}</div>
+  </header>
+  ${body}
+  <footer>Printed ${new Date().toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} · Wedding Book 💍</footer>
+</body>
+</html>`;
+}

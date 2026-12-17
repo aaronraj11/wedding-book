@@ -65,6 +65,7 @@ export const EMPTY = {
   extraGifts: [],
   todos: [],
   team: [],
+  runsheet: [],
   trash: [],
   bufferPct: 10,
   budgetTarget: "",

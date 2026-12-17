@@ -26,6 +26,8 @@
   import Budget from "../tabs/Budget.svelte";
   import Todos from "../tabs/Todos.svelte";
   import Team from "../tabs/Team.svelte";
+  import RunSheet from "../tabs/RunSheet.svelte";
+  import { sheetFor, toMin, fmtTime, todayISO } from "../lib/runsheet.js";
   import Gifts from "../tabs/Gifts.svelte";
   import DayOf from "../tabs/DayOf.svelte";
   import DataPanel from "../tabs/DataPanel.svelte";
@@ -101,11 +103,26 @@
       ],
       todos: [overdue > 0 ? `${overdue} overdue` : `${todos.filter((t) => !t.done).length} open`, `${todos.filter((t) => t.done).length} of ${todos.length} done`],
       team: [`${roles.filter((r) => (r.person || "").trim()).length} / ${roles.length}`, "roles filled"],
+      runsheet: runsheetStat(d),
       dayof: [`${arrived} arrived`, `of ${pool.filter((g) => g.rsvp === "yes").length} attending invites`],
       data: ["Backup", "export, restore, gift QR codes"],
       people: [`${activePeople} ${activePeople === 1 ? "person" : "people"}`, pending > 0 ? `${pending} invite${pending === 1 ? "" : "s"} pending` : "PINs and access"],
     };
   });
+
+  // run sheet tile: today's next item on an event day, else how much is planned
+  function runsheetStat(d) {
+    const sheets = (d.runsheet || []).filter((s) => (d.events || []).some((e) => e.id === s.eventId));
+    const items = sheets.flatMap((s) => s.blocks.flatMap((b) => b.items));
+    const today = (d.events || []).find((e) => e.date === todayISO() && sheetFor(d, e.id));
+    if (today) {
+      const n = new Date();
+      const now = n.getHours() * 60 + n.getMinutes();
+      const next = sheetFor(d, today.id).blocks.flatMap((b) => b.items).filter((i) => toMin(i.time) > now).sort((a, b) => toMin(a.time) - toMin(b.time))[0];
+      if (next) return [fmtTime(next.time), `next: ${next.title.split("\n")[0]}`];
+    }
+    return [`${items.length} ${items.length === 1 ? "item" : "items"}`, sheets.length ? `across ${sheets.length} ${sheets.length === 1 ? "event" : "events"}` : "timings for each event"];
+  }
 
   const areaLabel = $derived(AREAS.find((a) => a.key === view)?.label || "");
   const ro = (k) => !canEdit(me, k);
@@ -252,6 +269,8 @@
         <Catering readonly={ro("catering")} />
       {:else if view === "budget"}
         <Budget {stats} readonly={ro("budget")} />
+      {:else if view === "runsheet"}
+        <RunSheet readonly={ro("runsheet")} />
       {:else if view === "todos"}
         <Todos readonly={ro("todos")} />
       {:else if view === "team"}
