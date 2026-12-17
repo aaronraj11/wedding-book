@@ -14,6 +14,7 @@
   const todos = $derived(wd.data.todos || []);
   let form = $state({ title: "", due: "", assignee: "" });
   let filter = $state("open");
+  let adding = $state(false);
 
   function add() {
     if (!form.title.trim()) return;
@@ -45,15 +46,32 @@
 </script>
 
 <div class="grid grid-cols-1 gap-4">
-  <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+  <div class="grid grid-cols-3 gap-2 sm:gap-3">
     <Stat label="Tasks" value={todos.length} />
-    <Stat label="Done" value={doneCount} tone={C.green} sub={todos.length ? `${Math.round((doneCount / todos.length) * 100)}% complete` : undefined} />
+    <Stat label="Done" value={doneCount} tone={C.green} sub={todos.length ? `${Math.round((doneCount / todos.length) * 100)}%` : undefined} />
     <Stat label="Overdue" value={todos.filter(isOverdue).length} tone={todos.some(isOverdue) ? C.red : C.green} />
   </div>
 
-  {#if !readonly}
+  <div class="flex items-center gap-2">
+    <div class="wb-seg" role="radiogroup" aria-label="Show tasks" style="border-color:{C.line}">
+      {#each [["open", "Open"], ["done", "Done"], ["all", "All"]] as [k, label] (k)}
+        <button role="radio" aria-checked={filter === k} onclick={() => (filter = k)} style="background:{filter === k ? C.green : 'transparent'};color:{filter === k ? C.onGreen : C.muted}">{label}</button>
+      {/each}
+    </div>
+    <div class="flex-1"></div>
+    {#if !readonly}
+      <button class="wb-gact" aria-label="Add task" onclick={() => (adding = !adding)} style="border-color:{C.green};background:{adding ? C.greenSoft : C.green};color:{adding ? C.green : C.onGreen}">
+        ＋<span>Add task</span>
+      </button>
+    {/if}
+  </div>
+
+  {#if !readonly && adding}
   <Card>
-    <div class="mb-3 wb-serif" style="font-size:20px;font-weight:600">Add a task</div>
+    <div class="mb-3 wb-serif flex items-center gap-2" style="font-size:20px;font-weight:600">
+      <span class="flex-1">Add a task</span>
+      <button class="wb-gact" aria-label="Close add task" style="border-color:{C.line};color:{C.muted}" onclick={() => (adding = false)}>✕</button>
+    </div>
     <div class="grid md:grid-cols-5 gap-3 items-end">
       <Field label="Task" className="md:col-span-2">
         <input class="wb-input" bind:value={form.title} placeholder="e.g. Book the photographer" onkeydown={(e) => e.key === "Enter" && add()} />
@@ -70,17 +88,6 @@
     </div>
   </Card>
   {/if}
-
-  <div class="flex gap-2 flex-wrap">
-    {#each [["open", "Open"], ["done", "Done"], ["all", "All"]] as [k, label] (k)}
-      <button
-        onclick={() => (filter = k)}
-        style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {filter === k ? C.gold : C.line};background:{filter === k ? C.goldSoft : C.card};color:{filter === k ? C.gold : C.muted}"
-      >
-        {label}
-      </button>
-    {/each}
-  </div>
 
   <fieldset class="wb-fs" disabled={readonly}>
   {#if shown.length === 0}

@@ -9,7 +9,7 @@
   import Card from "../../components/Card.svelte";
   import Field from "../../components/Field.svelte";
 
-  let { pool } = $props();
+  let { pool, onClose = null } = $props();
 
   let open = $state(false);
   let queueIdx = $state(0);
@@ -40,8 +40,11 @@
 
 <Card>
   <div class="flex items-center justify-between flex-wrap gap-2">
-    <div>
-      <div class="wb-serif" style="font-size:20px;font-weight:600">💬 WhatsApp invitations</div>
+    <div class="flex-1 min-w-0">
+      <div class="wb-serif flex items-center gap-2" style="font-size:20px;font-weight:600">
+        <span class="flex-1">💬 WhatsApp invitations</span>
+        {#if onClose}<button class="wb-gact" aria-label="Close WhatsApp invitations" style="border-color:{C.line};color:{C.muted}" onclick={onClose}>✕</button>{/if}
+      </div>
       <div class="text-xs mt-1" style="color:{C.muted}">
         {withPhone.length} guests with phone numbers · {notInvited.length} not yet invited{noPhone > 0
           ? ` · ${noPhone} missing a number`

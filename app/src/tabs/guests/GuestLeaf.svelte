@@ -4,34 +4,34 @@
   import { membersOf } from "../../lib/guests.js";
   import { rsvpDotInfo } from "../../lib/stats.js";
 
-  let { g } = $props();
+  let { g, open = false, onToggle, card, indent = 0 } = $props();
 
   const dot = $derived(rsvpDotInfo(g.rsvp));
   const members = $derived(membersOf(g));
 </script>
 
-<div class="flex items-center" style="padding-top:6px">
-  <span style="width:12px;border-top:2px dashed {C.line};flex-shrink:0"></span>
-  <div class="flex items-center gap-2 flex-1 flex-wrap" style="padding:4px 8px;border-radius:8px">
-    <span title={dot.label} style="width:8px;height:8px;border-radius:999px;background:{C[dot.colorKey]};display:inline-block;flex-shrink:0"></span>
-    <span class="text-sm">{g.name}</span>
-    <span class="text-xs" style="color:{C.muted}">
+<div style="margin-left:{indent}px">
+  <button
+    class="w-full flex items-center gap-3 text-left wb-leaf"
+    onclick={onToggle}
+    aria-expanded={open}
+    style="color:{C.ink};background:{open ? C.soft : 'transparent'}"
+  >
+    <span title={dot.label} aria-label={dot.label} style="width:10px;height:10px;border-radius:999px;background:{C[dot.colorKey]};flex-shrink:0"></span>
+    <span class="flex-1 min-w-0">
+      <span class="block" style="font-size:15px;overflow-wrap:anywhere">{g.name}</span>
+      {#if members.length > 1}
+        <span class="block text-xs" style="color:{C.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+          {members.map((m) => m.name).join(", ")}
+        </span>
+      {/if}
+    </span>
+    <span class="text-xs flex-shrink-0" style="color:{C.muted}">
       {g.invitedPax} pax{num(g.invitedBabies) > 0 ? ` · ${num(g.invitedBabies)} 👶` : ""}
     </span>
-    {#if g.dietary}
-      <span class="text-xs" style="color:{C.gold}" title={g.dietary}>🍽 {g.dietary}</span>
-    {/if}
-    {#if members.length > 0}
-      <div class="w-full text-xs" style="padding-left:16px">
-        <!-- keyed by index: real data can contain duplicate member names -->
-        {#each members as m, i (i)}
-          {@const known = g.rsvp === "yes" && Array.isArray(g.confirmedMembers)}
-          {@const coming = known ? g.confirmedMembers.includes(m.name) : null}
-          <span style="color:{coming === true ? C.green : C.muted};text-decoration:{coming === false ? 'line-through' : 'none'}">
-            {i > 0 ? ", " : "└ "}{m.name}{m.type === "baby" ? " 👶" : ""}{m.diet === "veg" ? " 🥗" : ""}{coming === true ? " ✓" : ""}
-          </span>
-        {/each}
-      </div>
-    {/if}
-  </div>
+    <span class="wb-caret" class:open style="color:{C.muted}">›</span>
+  </button>
+  {#if open}
+    <div class="py-2">{@render card(g)}</div>
+  {/if}
 </div>

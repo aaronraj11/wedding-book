@@ -1,64 +1,55 @@
 <script>
+  // guest finder: side → group branches (collapsed, with counts) → guests.
+  // Tap a guest to open their full card in place. While searching or
+  // filtering, every branch with a match opens so you see where they sit.
   import { C } from "../../stores/theme.svelte.js";
-  import { branchStats, buildGroupTree } from "../../lib/stats.js";
-  import Card from "../../components/Card.svelte";
+  import { branchStats, buildGroupTree, collectGuests } from "../../lib/stats.js";
   import Branch from "./Branch.svelte";
 
-  let { pool, side, coupleName } = $props();
+  let { pool, side, narrowing = false, card } = $props();
 
-  let collapsed = $state({});
-  const toggle = (key) => (collapsed[key] = !collapsed[key]);
+  let expanded = $state({}); // path → true/false (explicit choice beats the default)
+  let openId = $state(null); // guest whose card is open
+  const isOpen = (path, dflt) => (path in expanded ? expanded[path] : dflt);
+  const toggle = (path, dflt) => (expanded[path] = !isOpen(path, dflt));
+  const openGuest = (id) => (openId = openId === id ? null : id);
 
-  const sides = $derived(side ? [side] : ["bride", "groom"]);
-  const total = $derived(branchStats(pool));
+  // a new search/filter resets manual open/close so matches are visible
+  $effect(() => {
+    narrowing;
+    pool.length;
+    expanded = {};
+  });
+
+  const sides = $derived(side ? [side] : ["bride", "groom"].filter((s) => pool.some((g) => g.side === s)));
 </script>
 
-<Card>
-  <div class="wb-serif" style="font-size:20px;font-weight:600">Family tree</div>
-  <p class="text-xs mt-1 mb-3" style="color:{C.muted}">
-    Grouped by side, then by group/relation. Use / in a guest's group to nest sub-families — e.g.
-    <b>Joan's Family / Father's side / Uncle's family</b> shows each level as its own branch. Change a guest's group
-    with ✏️ Edit in list view. ● green = attending, ● amber = pending, ● red = declined.
-  </p>
-
-  <!-- root -->
-  <div class="text-center mb-4">
-    <span class="wb-serif" style="font-size:18px;font-weight:700;background:{C.goldSoft};color:{C.gold};border-radius:999px;padding:6px 18px;border:1px solid {C.gold}">
-      💍 {coupleName || "The Couple"}
-    </span>
-    <div class="text-sm mt-3" style="color:{C.muted}">
-      Combined total: <b style="color:{C.green}">{total.pax} pax</b> · {total.invites} invites{total.babies > 0
-        ? ` · ${total.babies} 👶`
-        : ""} · {total.attending} attending
-    </div>
-  </div>
-
-  <div class={sides.length === 2 ? "grid md:grid-cols-2 gap-4" : "grid gap-4"}>
-    {#each sides as s (s)}
-      {@const sideGuests = pool.filter((g) => g.side === s)}
-      {@const tree = buildGroupTree(sideGuests)}
-      {@const st = branchStats(sideGuests)}
-      {@const tone = s === "bride" ? C.gold : C.green}
-      {@const toneSoft = s === "bride" ? C.goldSoft : C.greenSoft}
-      <div>
-        <!-- side node -->
-        <div class="flex items-center gap-2 p-2" style="background:{toneSoft};border:1px solid {tone};border-radius:10px">
-          <span class="font-semibold" style="color:{tone}">{s === "bride" ? "🌸 Bride's side" : "🤵 Groom's side"}</span>
-          <span class="text-xs ml-auto" style="color:{C.muted}">
-            {st.invites} invites · {st.pax} pax{st.babies > 0 ? ` · ${st.babies} 👶` : ""} · {st.attending} attending
-          </span>
-        </div>
-
-        <!-- branches -->
-        <div style="margin-left:14px;border-left:2px solid {C.line};padding-left:0">
-          {#each Object.entries(tree.children).sort((a, b) => a[0].localeCompare(b[0])) as [name, node] (name)}
-            <Branch {name} {node} path={`${s}:${name}`} {collapsed} {toggle} />
+<div class="grid grid-cols-1 gap-3">
+  {#each sides as s (s)}
+    {@const sideGuests = pool.filter((g) => g.side === s)}
+    {@const tree = buildGroupTree(sideGuests)}
+    {@const st = branchStats(sideGuests)}
+    {@const tone = s === "bride" ? C.gold : C.green}
+    {@const toneSoft = s === "bride" ? C.goldSoft : C.greenSoft}
+    {@const sideOpen = isOpen(s, true)}
+    <section style="border:1px solid {C.line};border-radius:16px;background:{C.card};overflow:hidden">
+      <button
+        class="w-full flex items-center gap-2 text-left"
+        onclick={() => toggle(s, true)}
+        aria-expanded={sideOpen}
+        style="padding:12px 14px;background:{toneSoft};border:0;cursor:pointer;color:{tone}"
+      >
+        <span class="font-semibold flex-1">{s === "bride" ? "🌸 Bride's side" : "🤵 Groom's side"}</span>
+        <span class="text-xs" style="color:{C.muted}">{st.invites} invite{st.invites === 1 ? "" : "s"} · {st.pax} pax</span>
+        <span class="wb-caret" class:open={sideOpen} style="color:{tone}">›</span>
+      </button>
+      {#if sideOpen}
+        <div style="padding:4px 8px 8px">
+          {#each Object.entries(tree.children).sort((a, b) => (a[0] === "Ungrouped") - (b[0] === "Ungrouped") || a[0].localeCompare(b[0])) as [name, node] (name)}
+            <Branch {name} {node} path={`${s}:${name}`} depth={0} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} />
           {/each}
-          {#if sideGuests.length === 0}
-            <div class="text-xs p-2" style="color:{C.muted}">No guests on this side yet.</div>
-          {/if}
         </div>
-      </div>
-    {/each}
-  </div>
-</Card>
+      {/if}
+    </section>
+  {/each}
+</div>

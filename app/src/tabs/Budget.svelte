@@ -10,6 +10,9 @@
   import Pill from "../components/Pill.svelte";
   import Stat from "../components/Stat.svelte";
   import GroupSelect from "../components/GroupSelect.svelte";
+  import Sheet from "../components/Sheet.svelte";
+  import OptionList from "../components/OptionList.svelte";
+  import Toolbar from "../components/Toolbar.svelte";
 
   let { stats, readonly = false } = $props();
 
@@ -22,6 +25,14 @@
 
   const events = $derived(wd.data.events || []);
   let evFilter = $state("all");
+  let bSearch = $state("");
+  let adding = $state(false);
+  let sheet = $state(null);
+  let showEstimate = $state(false);
+  const bq = $derived(bSearch.trim().toLowerCase());
+  const bMatch = (b) =>
+    !bq || [b.item, b.category, b.contactName, b.handledBy, b.paidBy, b.note].some((x) => (x || "").toLowerCase().includes(bq));
+  const evLabel = (k) => (k === "untagged" ? "No event" : ((events.find((e) => e.id === k) || {}).name || "Event"));
   let form = $state({
     category: BUDGET_CATS[0],
     eventId: "",
@@ -104,7 +115,9 @@
     editId = editId === b.id ? null : b.id;
   };
   const visible = $derived(
-    wd.data.budget.filter((b) => b.id === editId || evFilter === "all" || b.eventId === evFilter || (!b.eventId && evFilter === "untagged"))
+    wd.data.budget.filter(
+      (b) => b.id === editId || ((evFilter === "all" || b.eventId === evFilter || (!b.eventId && evFilter === "untagged")) && bMatch(b))
+    )
   );
   const filteredTotal = $derived(visible.filter((b) => !isShortlisted(b)).reduce((s, x) => s + num(x.actual), 0));
   const filteredPaid = $derived(visible.filter((b) => !isShortlisted(b)).reduce((s, x) => s + paidOf(x), 0));
@@ -143,23 +156,6 @@
 </script>
 
 <div class="grid grid-cols-1 gap-4">
-  {#if events.length > 1}
-    <div class="flex gap-2 flex-wrap items-center">
-      {#each [["all", "All events"], ...events.map((e) => [e.id, `${e.icon || "🎉"} ${e.name}`])] as [k, label] (k)}
-        <button
-          onclick={() => (evFilter = k)}
-          style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {evFilter === k ? C.green : C.line};background:{evFilter === k ? C.greenSoft : C.card};color:{evFilter === k ? C.green : C.muted}"
-        >
-          {label}
-        </button>
-      {/each}
-      {#if evFilter !== "all"}
-        <span class="text-xs ml-auto" style="color:{C.muted}">
-          This event: {RM(filteredPaid)} paid of {RM(filteredTotal)} · balance {RM(Math.max(0, filteredTotal - filteredPaid))}
-        </span>
-      {/if}
-    </div>
-  {/if}
   <fieldset class="wb-fs" disabled={readonly}>
   <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
     <Card style="padding:16px">
@@ -198,9 +194,14 @@
 
   {#if (wd.data.budget || []).length > 0}
     <Card>
-      <div class="wb-serif" style="font-size:20px;font-weight:600">📊 Estimate vs. actual</div>
+      <button class="w-full flex items-center gap-2 text-left" onclick={() => (showEstimate = !showEstimate)} aria-expanded={showEstimate} style="background:none;border:0;cursor:pointer;color:{C.ink};padding:0">
+        <span class="wb-serif flex-1" style="font-size:20px;font-weight:600">📊 Estimate vs. actual</span>
+        <span class="text-sm font-semibold" style="color:{leftVsPlan >= 0 ? C.green : C.red}">{leftVsPlan >= 0 ? "" : "−"}{RM(Math.abs(leftVsPlan))} {leftVsPlan >= 0 ? "left" : "over"}</span>
+        <span class="wb-caret" class:open={showEstimate} style="color:{C.muted}">›</span>
+      </button>
+      {#if showEstimate}
       <p class="text-xs mt-1 mb-3" style="color:{C.muted}">
-        How your real costs compare to what you planned — so you can see roughly how much is still left to spend.
+        How your real costs compare to what you planned, so you can see roughly how much is still left to spend.
       </p>
 
       <!-- headline: how much of the planned budget is left -->
@@ -258,12 +259,37 @@
           </div>
         </div>
       {/if}
+      {/if}
     </Card>
   {/if}
 
-  {#if !readonly}
+  <Toolbar
+    bind:search={bSearch}
+    placeholder="Search vendors"
+    filterCount={evFilter === "all" ? 0 : 1}
+    onFilter={events.length > 1 ? () => (sheet = "filter") : null}
+    chips={evFilter === "all" ? [] : [{ label: evLabel(evFilter), clear: () => (evFilter = "all") }]}
+  >
+    {#snippet actions()}
+      {#if !readonly}
+        <button class="wb-gact" aria-label="Add vendor" onclick={() => (adding = !adding)} style="border-color:{C.green};background:{adding ? C.greenSoft : C.green};color:{adding ? C.green : C.onGreen}">
+          ＋<span class="hidden sm:inline">Add</span>
+        </button>
+      {/if}
+    {/snippet}
+  </Toolbar>
+  {#if evFilter !== "all"}
+    <div class="text-xs -mt-2" style="color:{C.muted}">
+      {evLabel(evFilter)}: {RM(filteredPaid)} paid of {RM(filteredTotal)} · balance {RM(Math.max(0, filteredTotal - filteredPaid))}
+    </div>
+  {/if}
+
+  {#if !readonly && adding}
   <Card>
-    <div class="mb-3 wb-serif" style="font-size:20px;font-weight:600">Add a vendor / expense</div>
+    <div class="mb-3 wb-serif flex items-center gap-2" style="font-size:20px;font-weight:600">
+      <span class="flex-1">Add a vendor / expense</span>
+      <button class="wb-gact" aria-label="Close add vendor" style="border-color:{C.line};color:{C.muted}" onclick={() => (adding = false)}>✕</button>
+    </div>
     <div class="grid md:grid-cols-6 gap-3 items-end">
       <Field label="Category">
         <GroupSelect
@@ -352,7 +378,7 @@
 
   {#if visible.length === 0}
     <Card>
-      <span style="color:{C.muted}">No vendors yet. Common first entries: venue deposit, photographer, bridal package.</span>
+      <span style="color:{C.muted}">{(wd.data.budget || []).length ? "Nothing matches that search or filter." : "No vendors yet. Tap ＋ to add one: venue deposit, photographer, bridal package."}</span>
     </Card>
   {/if}
 
@@ -528,3 +554,16 @@
       </div>
     </Card>
 {/snippet}
+
+<Sheet open={sheet === "filter"} title="Filter vendors" onClose={() => (sheet = null)}>
+  <OptionList
+    label="Event"
+    value={evFilter}
+    onChange={(k) => ((evFilter = k), (sheet = null))}
+    options={[
+      { key: "all", label: "All events" },
+      ...events.map((e) => ({ key: e.id, label: `${e.icon || "🎉"} ${e.name}`, count: (wd.data.budget || []).filter((b) => b.eventId === e.id).length })),
+      { key: "untagged", label: "No event set", count: (wd.data.budget || []).filter((b) => !b.eventId).length },
+    ]}
+  />
+</Sheet>

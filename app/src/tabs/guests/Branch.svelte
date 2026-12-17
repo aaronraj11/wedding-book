@@ -4,35 +4,44 @@
   import { C } from "../../stores/theme.svelte.js";
   import { branchStats, collectGuests } from "../../lib/stats.js";
 
-  let { name, node, path, collapsed, toggle } = $props();
+  let { name, node, path, depth, isOpen, toggle, narrowing, openId, openGuest, card } = $props();
 
-  const st = $derived(branchStats(collectGuests(node)));
-  const isCollapsed = $derived(!!collapsed[path]);
+  const all = $derived(collectGuests(node));
+  const st = $derived(branchStats(all));
+  const yes = $derived(all.filter((g) => g.rsvp === "yes").length);
+  const no = $derived(all.filter((g) => g.rsvp === "no").length);
+  // open by default only while searching/filtering, or when it holds the open card
+  const dflt = $derived(narrowing || all.some((g) => g.id === openId));
+  const open = $derived(isOpen(path, dflt));
   const subBranches = $derived(Object.entries(node.children).sort((a, b) => a[0].localeCompare(b[0])));
 </script>
 
-<div class="mt-2">
-  <div class="flex items-center">
-    <span style="width:14px;border-top:2px solid {C.line};flex-shrink:0"></span>
-    <button
-      onclick={() => toggle(path)}
-      class="flex items-center gap-2 flex-1 text-left p-2"
-      style="background:{C.soft};border:1px solid {C.line};border-radius:8px;cursor:pointer"
-    >
-      <span class="text-xs" style="color:{C.muted}">{isCollapsed ? "▸" : "▾"}</span>
-      <span class="text-sm font-semibold" style="color:{C.ink}">{name}</span>
-      <span class="text-xs ml-auto" style="color:{C.muted}">
-        {st.invites} invites · {st.pax} pax{st.babies > 0 ? ` · ${st.babies} 👶` : ""}
+<div style="margin-left:{depth ? 12 : 0}px;{depth ? `border-left:2px solid ${C.line};padding-left:8px` : ''}">
+  <button
+    class="w-full flex items-center gap-2 text-left wb-branch"
+    onclick={() => toggle(path, dflt)}
+    aria-expanded={open}
+    style="color:{C.ink};border-color:{C.line}"
+  >
+    <span class="flex-1 min-w-0">
+      <span class="block font-semibold" style="font-size:15px;overflow-wrap:anywhere">{name}</span>
+      <span class="block text-xs" style="color:{C.muted}">
+        {st.invites} invite{st.invites === 1 ? "" : "s"} · {st.pax} pax{st.babies > 0 ? ` · ${st.babies} 👶` : ""}{yes ? ` · ${yes} attending` : ""}
       </span>
-    </button>
-  </div>
-  {#if !isCollapsed}
-    <div style="margin-left:28px;border-left:2px dashed {C.line}">
+      <!-- reply progress: attending / declined / waiting -->
+      <span class="wb-rsvpbar" style="background:{C.line}" aria-hidden="true">
+        <span style="width:{(yes / st.invites) * 100}%;background:{C.green}"></span><span style="width:{(no / st.invites) * 100}%;background:{C.red}"></span>
+      </span>
+    </span>
+    <span class="wb-caret" class:open style="color:{C.muted}">›</span>
+  </button>
+  {#if open}
+    <div class="pb-1">
       {#each subBranches as [n, child] (n)}
-        <Branch name={n} node={child} path={`${path}/${n}`} {collapsed} {toggle} />
+        <Branch name={n} node={child} path={`${path}/${n}`} depth={depth + 1} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} />
       {/each}
       {#each node.guests as g (g.id)}
-        <GuestLeaf {g} />
+        <GuestLeaf {g} open={openId === g.id} onToggle={() => openGuest(g.id)} {card} indent={depth ? 12 : 0} />
       {/each}
     </div>
   {/if}

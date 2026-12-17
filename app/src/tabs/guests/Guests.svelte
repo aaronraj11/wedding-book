@@ -15,6 +15,9 @@
   import GroupSelect from "../../components/GroupSelect.svelte";
   import InvitePanel from "./InvitePanel.svelte";
   import FamilyTree from "./FamilyTree.svelte";
+  import Sheet from "../../components/Sheet.svelte";
+  import OptionList from "../../components/OptionList.svelte";
+  import Toolbar from "../../components/Toolbar.svelte";
 
   let { side, readonly = false } = $props();
 
@@ -22,9 +25,15 @@
   $effect(() => {
     if (side) form.side = side;
   });
-  let filter = $state("all");
+  let status = $state("all"); // all | notInvited | pending | yes | no | checkedIn
+  let sideF = $state("all"); // all | bride | groom (only when not locked to a side)
+  let evF = $state("all"); // all | event id
+  let sheet = $state(null); // "filter" | "more" | null
+  let adding = $state(false);
+  let showInvites = $state(false);
+  let showClashes = $state(false);
   let search = $state("");
-  let view = $state("list");
+  let view = $state("tree");
   let editId = $state(null);
   let confirmDelete = $state(null); // guest id awaiting delete confirmation
   let manageGroups = $state(false);
@@ -140,39 +149,51 @@
 
   const pool = $derived(side ? wd.data.guests.filter((g) => g.side === side) : wd.data.guests);
 
+  const statusOk = (g, k) =>
+    k === "all" ||
+    (k === "yes" && g.rsvp === "yes") ||
+    (k === "no" && g.rsvp === "no") ||
+    (k === "pending" && g.rsvp === "pending") ||
+    (k === "notInvited" && !g.invitedAt) ||
+    (k === "checkedIn" && !!g.checkedInAt);
+  const q = $derived(search.trim().toLowerCase());
+  const qDigits = $derived(q.replace(/\D/g, ""));
+  const matchesSearch = (g) =>
+    !q ||
+    g.name.toLowerCase().includes(q) ||
+    (g.group || "").toLowerCase().includes(q) ||
+    membersOf(g).some((m) => m.name.toLowerCase().includes(q)) ||
+    (qDigits.length >= 3 && (g.phone || "").replace(/\D/g, "").includes(qDigits));
+  // everything except the status filter, so the sheet can show a count per status
+  const base = $derived(
+    pool.filter((g) => (sideF === "all" || g.side === sideF) && (evF === "all" || guestInEvent(g, evF)) && matchesSearch(g))
+  );
   // the invite being edited stays on screen even if the edit stops it matching
   // the search or filter (e.g. renaming it), otherwise it vanishes mid-typing
-  const shown = $derived(
-    pool.filter((g) => {
-      if (g.id === editId) return true;
-      const f =
-        filter === "all" ||
-        (filter === "yes" && g.rsvp === "yes") ||
-        (filter === "no" && g.rsvp === "no") ||
-        (filter === "pending" && g.rsvp === "pending") ||
-        (filter === "notInvited" && !g.invitedAt) ||
-        (filter === "checkedIn" && !!g.checkedInAt) ||
-        (filter === "bride" && g.side === "bride") ||
-        (filter === "groom" && g.side === "groom");
-      const s =
-        !search ||
-        g.name.toLowerCase().includes(search.toLowerCase()) ||
-        (g.group || "").toLowerCase().includes(search.toLowerCase());
-      return f && s;
-    })
-  );
+  const shown = $derived(pool.filter((g) => g.id === editId || (base.includes(g) && statusOk(g, status))));
+  const shownPax = $derived(shown.reduce((s, g) => s + num(g.invitedPax || 1), 0));
 
-  const filters = $derived([
-    ["all", "All"],
-    ["notInvited", "Not invited"],
-    ["pending", "Pending"],
+  const STATUS = [
+    ["all", "Everyone"],
+    ["notInvited", "Not invited yet"],
+    ["pending", "Waiting for reply"],
     ["yes", "Attending"],
     ["no", "Declined"],
-    ["checkedIn", "🎟️ Checked in"],
-    ...(side ? [] : [["bride", "Bride's side"], ["groom", "Groom's side"]]),
-  ]);
+    ["checkedIn", "Checked in"],
+  ];
+  const events = $derived(wd.data.events || []);
+  const chips = $derived(
+    [
+      status !== "all" && { label: STATUS.find((s) => s[0] === status)[1], clear: () => (status = "all") },
+      sideF !== "all" && { label: sideF === "bride" ? "Bride's side" : "Groom's side", clear: () => (sideF = "all") },
+      evF !== "all" && { label: (events.find((e) => e.id === evF) || {}).name || "Event", clear: () => (evF = "all") },
+    ].filter(Boolean)
+  );
+  const clearAll = () => ((status = "all"), (sideF = "all"), (evF = "all"));
+  const narrowing = $derived(!!q || chips.length > 0);
 
   const clashes = $derived(findNameClashes(pool));
+  const clashCount = $derived(clashes.inviteDupes.length + clashes.withinDupes.length + clashes.acrossDupes.length);
 
   // eating pax preview for a confirmed guest (shown in the RSVP row)
   const eatingOf = (g) =>
@@ -185,247 +206,9 @@
         )
     );
 </script>
-
-<div class="grid grid-cols-1 gap-4">
-  {#if !readonly}
-  <Card>
-    <div class="mb-3 wb-serif" style="font-size:20px;font-weight:600">
-      Add a guest
-      {#if side}
-        <Pill tone={side === "bride" ? "gold" : "green"}>{cap(side)}'s side</Pill>
-      {/if}
-    </div>
-    <div class="grid md:grid-cols-6 gap-3 items-end">
-      <Field label="Family / invite name" className="md:col-span-2">
-        <input
-          class="wb-input"
-          bind:value={form.name}
-          placeholder="e.g. Gabriel Paul's Family"
-          onkeydown={(e) => e.key === "Enter" && add()}
-        />
-        {#if dupName}
-          <span class="text-xs" style="color:{C.red}">Already on the guest list — change the name to avoid a duplicate.</span>
-        {/if}
-      </Field>
-      {#if !side}
-        <Field label="Side">
-          <select class="wb-input" bind:value={form.side}>
-            <option value="bride">Bride</option>
-            <option value="groom">Groom</option>
-          </select>
-        </Field>
-      {/if}
-      <Field label="Group / relation" className="md:col-span-2">
-        <GroupSelect value={form.group} options={groupOptions} onChange={(v) => (form.group = v)} />
-      </Field>
-    </div>
-
-    <div class="mt-3 p-3" style="background:{C.soft};border:1px dashed {C.line};border-radius:10px">
-      <div class="text-xs uppercase tracking-wider mb-2" style="color:{C.muted}">Family members under this invite</div>
-      <MemberRows members={form.members} onChange={(rows) => (form.members = rows)} />
-      <p class="text-xs mt-2" style="color:{C.muted}">
-        One box per person, <b>including the family head</b> — e.g. for "Gabriel Paul's Family", add Gabriel Paul
-        himself as a member too. Mark each as adult or baby 👶 (babies are excluded from catering). The pax count
-        follows these boxes automatically.
-      </p>
-      {#if formMembers.length === 0}
-        <div class="flex items-center gap-2 mt-2">
-          <span class="text-xs" style="color:{C.muted}">Not naming people? Just set the pax count:</span>
-          <input class="wb-input" style="width:80px;padding:4px 8px" type="number" min="1" bind:value={form.invitedPax} />
-        </div>
-      {/if}
-    </div>
-
-    <div class="grid md:grid-cols-5 gap-3 items-end mt-3">
-      <Field label="Phone (optional)" className="md:col-span-2">
-        <input class="wb-input" bind:value={form.phone} placeholder="e.g. 012-345 6789" />
-      </Field>
-      <div class="md:col-span-2 pb-2 text-sm" style="color:{C.muted}">
-        {#if formMembers.length > 0}
-          This invite: <b style="color:{C.green}">{formMembers.length} pax{formBabies > 0 ? ` · ${formBabies} 👶` : ""}</b>
-        {/if}
-        {#if !form.name.trim()}
-          <span class="text-xs" style="color:{C.red}">{formMembers.length > 0 ? " — " : ""}fill in the family / invite name above first</span>
-        {/if}
-      </div>
-      <div>
-        <Btn onclick={add} disabled={!form.name.trim() || dupName}>Add guest</Btn>
-      </div>
-    </div>
-    <p class="text-xs mt-2" style="color:{C.muted}">
-      Once this family RSVPs, you (or they, via the RSVP link) tick exactly who's coming, name by name.
-    </p>
-  </Card>
-
-  <InvitePanel {pool} />
-  {/if}
-
-  {#if clashes.inviteDupes.length || clashes.withinDupes.length || clashes.acrossDupes.length}
-    <Card style="border-color:{C.gold}">
-      <div class="wb-serif" style="font-size:18px;font-weight:600">⚠️ Duplicate name check</div>
-      {#if clashes.inviteDupes.length > 0}
-        <p class="text-sm mt-2">
-          <b style="color:{C.red}">Two invites share the same name:</b>
-          {clashes.inviteDupes.join(", ")}. Guests searching at RSVP/check-in may pick the wrong one — rename one of
-          them (✏️ Edit), e.g. add the branch: "Uncle Lim — Dad's side".
-        </p>
-      {/if}
-      {#if clashes.withinDupes.length > 0}
-        <p class="text-sm mt-2">
-          <b style="color:{C.red}">Same name twice inside one family:</b>
-          {clashes.withinDupes.map((d) => `${d.name} (in ${d.invite})`).join(", ")}. Name-ticking at RSVP and check-in
-          can't tell them apart — make each member unique, e.g. "Adam" and "Adam Jr".
-        </p>
-      {/if}
-      {#if clashes.acrossDupes.length > 0}
-        <p class="text-sm mt-2" style="color:{C.muted}">
-          <b style="color:{C.gold}">Same member name in different invites:</b>
-          {clashes.acrossDupes.map((d) => `${d.name} (${d.invites.join(" & ")})`).join("; ")}. This works — the search
-          shows which family each result belongs to — but if they're different people, adding a surname avoids mix-ups
-          at the door.
-        </p>
-      {/if}
-    </Card>
-  {/if}
-
-  <div class="flex gap-2 flex-wrap items-center">
-    <div class="flex" style="border:1px solid {C.line};border-radius:999px;overflow:hidden">
-      {#each [["list", "📋 List"], ["tree", "🌳 Family tree"]] as [k, label] (k)}
-        <button
-          onclick={() => (view = k)}
-          style="padding:5px 14px;font-size:12px;font-weight:600;border:none;cursor:pointer;background:{view === k ? C.green : C.card};color:{view === k ? C.onGreen : C.muted}"
-        >
-          {label}
-        </button>
-      {/each}
-    </div>
-    {#if !readonly}
-    <button
-      onclick={() => (manageGroups = !manageGroups)}
-      style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid {manageGroups ? C.green : C.line};background:{manageGroups ? C.greenSoft : C.card};color:{manageGroups ? C.green : C.muted};cursor:pointer"
-    >
-      🏷️ Groups
-    </button>
-    {/if}
-    {#each filters as [k, label] (k)}
-      <button
-        onclick={() => (filter = k)}
-        style="padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid {filter === k ? C.gold : C.line};background:{filter === k ? C.goldSoft : C.card};color:{filter === k ? C.gold : C.muted};cursor:pointer"
-      >
-        {label}
-      </button>
-    {/each}
-    <input class="wb-input" style="width:200px;margin-left:auto" placeholder="Search…" bind:value={search} />
-  </div>
-
-  {#if manageGroups}
-    <Card>
-      <div class="mb-2 wb-serif" style="font-size:18px;font-weight:600">🏷️ Groups in use</div>
-      {#if groupsInUse.length === 0}
-        <span class="text-sm" style="color:{C.muted}">No groups assigned yet.</span>
-      {:else}
-        <div class="grid grid-cols-1 gap-2">
-          {#each groupsInUse as [name, list] (name)}
-            <div class="p-2" style="background:{C.soft};border:1px solid {C.line};border-radius:8px">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold">{name}</span>
-                <Pill>
-                  {list.length} invite{list.length === 1 ? "" : "s"} · {list.reduce((s, g) => s + num(g.invitedPax || 1), 0)} pax
-                </Pill>
-                <div class="ml-auto">
-                  {#if groupEdit === name}
-                    <Btn kind="ghost" small onclick={() => (groupEdit = null)}>Cancel</Btn>
-                  {:else}
-                    <Btn
-                      kind="ghost"
-                      small
-                      onclick={() => {
-                        groupEdit = name;
-                        groupTarget = "";
-                      }}
-                    >
-                      Change / delete…
-                    </Btn>
-                  {/if}
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-1 mt-2">
-                <span class="text-xs mr-1" style="color:{C.muted}">Affected — tap a name to move just that invite:</span>
-                {#each list as g (g.id)}
-                  <button
-                    onclick={() => {
-                      guestMove = guestMove === g.id ? null : g.id;
-                      guestMoveTarget = "";
-                    }}
-                    style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {guestMove === g.id ? C.gold : C.line};background:{guestMove === g.id ? C.goldSoft : 'transparent'};color:{guestMove === g.id ? C.gold : C.muted}"
-                  >
-                    {g.name}
-                  </button>
-                {/each}
-              </div>
-              {#if list.some((g) => g.id === guestMove)}
-                <div class="mt-2 p-3" style="background:{C.card};border:1px dashed {C.gold};border-radius:8px">
-                  <div class="text-xs mb-2" style="color:{C.muted}">
-                    Move <b style="color:{C.ink}">{(list.find((g) => g.id === guestMove) || {}).name}</b> to:
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div style="min-width:260px;flex:1">
-                      <GroupSelect value={guestMoveTarget} options={groupOptions.filter((o) => o !== name)} onChange={(v) => (guestMoveTarget = v)} />
-                    </div>
-                    <Btn
-                      small
-                      onclick={() => {
-                        patch(guestMove, { group: guestMoveTarget });
-                        guestMove = null;
-                        guestMoveTarget = "";
-                      }}
-                    >
-                      {guestMoveTarget ? `Move to "${guestMoveTarget}"` : "Remove from group"}
-                    </Btn>
-                  </div>
-                </div>
-              {/if}
-              {#if groupEdit === name}
-                <div class="mt-2 p-3" style="background:{C.card};border:1px dashed {C.gold};border-radius:8px">
-                  <div class="text-xs mb-2" style="color:{C.muted}">
-                    Move these {list.length} invite{list.length === 1 ? "" : "s"} to another group — or to none — and
-                    "{name}" disappears from the list:
-                  </div>
-                  <div class="flex flex-wrap items-center gap-2">
-                    <div style="min-width:260px;flex:1">
-                      <GroupSelect value={groupTarget} options={groupOptions.filter((o) => o !== name)} onChange={(v) => (groupTarget = v)} />
-                    </div>
-                    <Btn small onclick={() => reassignGroup(name, groupTarget)}>
-                      {groupTarget ? `Move to "${groupTarget}"` : "Remove group (ungrouped)"}
-                    </Btn>
-                  </div>
-                </div>
-              {/if}
-            </div>
-          {/each}
-        </div>
-      {/if}
-      <p class="text-xs mt-2" style="color:{C.muted}">
-        Nested paths are separate entries — changing "Friends" doesn't touch "Friends / Mom's friends". Guests keep
-        everything else (RSVP, members, gifts); only their group label changes.
-      </p>
-    </Card>
-  {/if}
-
-  {#if shown.length === 0}
-    <Card>
-      <span style="color:{C.muted}">No guests here yet. Add someone above to begin.</span>
-    </Card>
-  {/if}
-
-  {#if view === "tree" && shown.length > 0}
-    <FamilyTree pool={shown} {side} coupleName={wd.data.settings.couple} />
-  {/if}
-
-  <fieldset class="wb-fs" disabled={readonly}>
-  {#if view === "list"}
-    {#each shown as g (g.id)}
+{#snippet guestCard(g)}
       <Card style="padding:14px">
+      <fieldset class="wb-fs" disabled={readonly}>
         <!-- row 1: name + compact actions (icons on phones, labels from sm up) -->
         <div class="flex items-start gap-2">
           <div class="font-semibold text-base flex-1 min-w-0" style="overflow-wrap:anywhere;padding-top:6px">{g.name}</div>
@@ -623,8 +406,328 @@
             </Field>
           </div>
         {/if}
+      </fieldset>
       </Card>
+{/snippet}
+
+<div class="grid grid-cols-1 gap-3">
+  <Toolbar
+    bind:search
+    placeholder="Search guests"
+    filterCount={chips.length}
+    onFilter={() => (sheet = "filter")}
+    {chips}
+    onClearAll={clearAll}
+  >
+    {#snippet actions()}
+      {#if !readonly}
+        <button class="wb-gact" aria-label="Add guest" onclick={() => (adding = !adding)} style="border-color:{C.green};background:{adding ? C.greenSoft : C.green};color:{adding ? C.green : C.onGreen}">
+          ＋<span class="hidden sm:inline">Add</span>
+        </button>
+      {/if}
+      <button class="wb-gact" aria-label="More guest tools" onclick={() => (sheet = "more")} style="border-color:{C.line};color:{C.ink}">⋯</button>
+    {/snippet}
+  </Toolbar>
+
+  <div class="flex items-center gap-2 flex-wrap">
+    <div class="wb-seg" role="radiogroup" aria-label="View" style="border-color:{C.line}">
+      {#each [["tree", "🌳 Tree"], ["list", "📋 List"]] as [k, label] (k)}
+        <button role="radio" aria-checked={view === k} onclick={() => (view = k)} style="background:{view === k ? C.green : 'transparent'};color:{view === k ? C.onGreen : C.muted}">{label}</button>
+      {/each}
+    </div>
+    <span class="text-xs ml-auto" style="color:{C.muted}">
+      {narrowing ? `${shown.length} of ${pool.length}` : shown.length} invite{(narrowing ? pool.length : shown.length) === 1 ? "" : "s"} · {shownPax} pax
+    </span>
+  </div>
+
+  {#if clashCount > 0}
+    <button
+      class="flex items-center gap-2 text-left text-sm"
+      onclick={() => (showClashes = !showClashes)}
+      style="padding:8px 12px;border-radius:12px;border:1px solid {C.gold};background:{C.goldSoft};color:{C.gold};cursor:pointer"
+    >
+      <span>⚠️</span><span class="flex-1 font-semibold">{clashCount} duplicate name{clashCount === 1 ? "" : "s"} to check</span><span>{showClashes ? "Hide" : "Review"}</span>
+    </button>
+    {#if showClashes}
+    <Card style="border-color:{C.gold}">
+    <Card style="border-color:{C.gold}">
+      <div class="wb-serif" style="font-size:18px;font-weight:600">⚠️ Duplicate name check</div>
+      {#if clashes.inviteDupes.length > 0}
+        <p class="text-sm mt-2">
+          <b style="color:{C.red}">Two invites share the same name:</b>
+          {clashes.inviteDupes.join(", ")}. Guests searching at RSVP/check-in may pick the wrong one — rename one of
+          them (✏️ Edit), e.g. add the branch: "Uncle Lim — Dad's side".
+        </p>
+      {/if}
+      {#if clashes.withinDupes.length > 0}
+        <p class="text-sm mt-2">
+          <b style="color:{C.red}">Same name twice inside one family:</b>
+          {clashes.withinDupes.map((d) => `${d.name} (in ${d.invite})`).join(", ")}. Name-ticking at RSVP and check-in
+          can't tell them apart — make each member unique, e.g. "Adam" and "Adam Jr".
+        </p>
+      {/if}
+      {#if clashes.acrossDupes.length > 0}
+        <p class="text-sm mt-2" style="color:{C.muted}">
+          <b style="color:{C.gold}">Same member name in different invites:</b>
+          {clashes.acrossDupes.map((d) => `${d.name} (${d.invites.join(" & ")})`).join("; ")}. This works — the search
+          shows which family each result belongs to — but if they're different people, adding a surname avoids mix-ups
+          at the door.
+        </p>
+      {/if}
+    </Card>
+    </Card>
+    {/if}
+  {/if}
+
+  {#if !readonly && adding}
+  <Card>
+    <div class="mb-3 wb-serif flex items-center gap-2 flex-wrap" style="font-size:20px;font-weight:600">
+      <span class="flex-1">Add a guest</span>
+      <button class="wb-gact order-last" aria-label="Close add guest" style="border-color:{C.line};color:{C.muted}" onclick={() => (adding = false)}>✕</button>
+      {#if side}
+        <Pill tone={side === "bride" ? "gold" : "green"}>{cap(side)}'s side</Pill>
+      {/if}
+    </div>
+    <div class="grid md:grid-cols-6 gap-3 items-end">
+      <Field label="Family / invite name" className="md:col-span-2">
+        <input
+          class="wb-input"
+          bind:value={form.name}
+          placeholder="e.g. Gabriel Paul's Family"
+          onkeydown={(e) => e.key === "Enter" && add()}
+        />
+        {#if dupName}
+          <span class="text-xs" style="color:{C.red}">Already on the guest list — change the name to avoid a duplicate.</span>
+        {/if}
+      </Field>
+      {#if !side}
+        <Field label="Side">
+          <select class="wb-input" bind:value={form.side}>
+            <option value="bride">Bride</option>
+            <option value="groom">Groom</option>
+          </select>
+        </Field>
+      {/if}
+      <Field label="Group / relation" className="md:col-span-2">
+        <GroupSelect value={form.group} options={groupOptions} onChange={(v) => (form.group = v)} />
+      </Field>
+    </div>
+
+    <div class="mt-3 p-3" style="background:{C.soft};border:1px dashed {C.line};border-radius:10px">
+      <div class="text-xs uppercase tracking-wider mb-2" style="color:{C.muted}">Family members under this invite</div>
+      <MemberRows members={form.members} onChange={(rows) => (form.members = rows)} />
+      <p class="text-xs mt-2" style="color:{C.muted}">
+        One box per person, <b>including the family head</b> — e.g. for "Gabriel Paul's Family", add Gabriel Paul
+        himself as a member too. Mark each as adult or baby 👶 (babies are excluded from catering). The pax count
+        follows these boxes automatically.
+      </p>
+      {#if formMembers.length === 0}
+        <div class="flex items-center gap-2 mt-2">
+          <span class="text-xs" style="color:{C.muted}">Not naming people? Just set the pax count:</span>
+          <input class="wb-input" style="width:80px;padding:4px 8px" type="number" min="1" bind:value={form.invitedPax} />
+        </div>
+      {/if}
+    </div>
+
+    <div class="grid md:grid-cols-5 gap-3 items-end mt-3">
+      <Field label="Phone (optional)" className="md:col-span-2">
+        <input class="wb-input" bind:value={form.phone} placeholder="e.g. 012-345 6789" />
+      </Field>
+      <div class="md:col-span-2 pb-2 text-sm" style="color:{C.muted}">
+        {#if formMembers.length > 0}
+          This invite: <b style="color:{C.green}">{formMembers.length} pax{formBabies > 0 ? ` · ${formBabies} 👶` : ""}</b>
+        {/if}
+        {#if !form.name.trim()}
+          <span class="text-xs" style="color:{C.red}">{formMembers.length > 0 ? " — " : ""}fill in the family / invite name above first</span>
+        {/if}
+      </div>
+      <div>
+        <Btn onclick={add} disabled={!form.name.trim() || dupName}>Add guest</Btn>
+      </div>
+    </div>
+    <p class="text-xs mt-2" style="color:{C.muted}">
+      Once this family RSVPs, you (or they, via the RSVP link) tick exactly who's coming, name by name.
+    </p>
+  </Card>
+
+  {/if}
+
+  {#if !readonly && showInvites}
+    <InvitePanel {pool} onClose={() => (showInvites = false)} />
+  {/if}
+
+  {#if manageGroups}
+    <Card>
+      <div class="mb-2 wb-serif flex items-center gap-2" style="font-size:18px;font-weight:600">
+        <span class="flex-1">🏷️ Groups in use</span>
+        <button class="wb-gact" aria-label="Close groups" style="border-color:{C.line};color:{C.muted}" onclick={() => (manageGroups = false)}>✕</button>
+      </div>
+      {#if groupsInUse.length === 0}
+        <span class="text-sm" style="color:{C.muted}">No groups assigned yet.</span>
+      {:else}
+        <div class="grid grid-cols-1 gap-2">
+          {#each groupsInUse as [name, list] (name)}
+            <div class="p-2" style="background:{C.soft};border:1px solid {C.line};border-radius:8px">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold">{name}</span>
+                <Pill>
+                  {list.length} invite{list.length === 1 ? "" : "s"} · {list.reduce((s, g) => s + num(g.invitedPax || 1), 0)} pax
+                </Pill>
+                <div class="ml-auto">
+                  {#if groupEdit === name}
+                    <Btn kind="ghost" small onclick={() => (groupEdit = null)}>Cancel</Btn>
+                  {:else}
+                    <Btn
+                      kind="ghost"
+                      small
+                      onclick={() => {
+                        groupEdit = name;
+                        groupTarget = "";
+                      }}
+                    >
+                      Change / delete…
+                    </Btn>
+                  {/if}
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 mt-2">
+                <span class="text-xs mr-1" style="color:{C.muted}">Affected — tap a name to move just that invite:</span>
+                {#each list as g (g.id)}
+                  <button
+                    onclick={() => {
+                      guestMove = guestMove === g.id ? null : g.id;
+                      guestMoveTarget = "";
+                    }}
+                    style="padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {guestMove === g.id ? C.gold : C.line};background:{guestMove === g.id ? C.goldSoft : 'transparent'};color:{guestMove === g.id ? C.gold : C.muted}"
+                  >
+                    {g.name}
+                  </button>
+                {/each}
+              </div>
+              {#if list.some((g) => g.id === guestMove)}
+                <div class="mt-2 p-3" style="background:{C.card};border:1px dashed {C.gold};border-radius:8px">
+                  <div class="text-xs mb-2" style="color:{C.muted}">
+                    Move <b style="color:{C.ink}">{(list.find((g) => g.id === guestMove) || {}).name}</b> to:
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div style="min-width:260px;flex:1">
+                      <GroupSelect value={guestMoveTarget} options={groupOptions.filter((o) => o !== name)} onChange={(v) => (guestMoveTarget = v)} />
+                    </div>
+                    <Btn
+                      small
+                      onclick={() => {
+                        patch(guestMove, { group: guestMoveTarget });
+                        guestMove = null;
+                        guestMoveTarget = "";
+                      }}
+                    >
+                      {guestMoveTarget ? `Move to "${guestMoveTarget}"` : "Remove from group"}
+                    </Btn>
+                  </div>
+                </div>
+              {/if}
+              {#if groupEdit === name}
+                <div class="mt-2 p-3" style="background:{C.card};border:1px dashed {C.gold};border-radius:8px">
+                  <div class="text-xs mb-2" style="color:{C.muted}">
+                    Move these {list.length} invite{list.length === 1 ? "" : "s"} to another group — or to none — and
+                    "{name}" disappears from the list:
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <div style="min-width:260px;flex:1">
+                      <GroupSelect value={groupTarget} options={groupOptions.filter((o) => o !== name)} onChange={(v) => (groupTarget = v)} />
+                    </div>
+                    <Btn small onclick={() => reassignGroup(name, groupTarget)}>
+                      {groupTarget ? `Move to "${groupTarget}"` : "Remove group (ungrouped)"}
+                    </Btn>
+                  </div>
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </div>
+      {/if}
+      <p class="text-xs mt-2" style="color:{C.muted}">
+        Nested paths are separate entries — changing "Friends" doesn't touch "Friends / Mom's friends". Guests keep
+        everything else (RSVP, members, gifts); only their group label changes.
+      </p>
+    </Card>
+  {/if}
+
+  {#if shown.length === 0}
+    <Card>
+      <span style="color:{C.muted}">
+        {pool.length === 0 ? (readonly ? "No guests yet." : "No guests yet. Tap ＋ to add the first family.") : "Nobody matches that search or filter."}
+      </span>
+    </Card>
+  {/if}
+
+  {#if view === "tree" && shown.length > 0}
+    <FamilyTree pool={shown} {side} {narrowing} card={guestCard} />
+  {/if}
+
+  {#if view === "list"}
+    {#each shown as g (g.id)}
+      {@render guestCard(g)}
     {/each}
   {/if}
-  </fieldset>
 </div>
+
+<Sheet open={sheet === "filter"} title="Filter guests" onClose={() => (sheet = null)}>
+  <OptionList
+    label="Show"
+    value={status}
+    onChange={(k) => (status = k)}
+    options={STATUS.map(([key, label]) => ({ key, label, count: base.filter((g) => statusOk(g, key)).length }))}
+  />
+  {#if !side}
+    <OptionList
+      label="Side"
+      value={sideF}
+      onChange={(k) => (sideF = k)}
+      options={[
+        { key: "all", label: "Both sides" },
+        { key: "bride", label: "Bride's side", count: pool.filter((g) => g.side === "bride").length },
+        { key: "groom", label: "Groom's side", count: pool.filter((g) => g.side === "groom").length },
+      ]}
+    />
+  {/if}
+  {#if events.length > 1}
+    <OptionList
+      label="Invited to"
+      value={evF}
+      onChange={(k) => (evF = k)}
+      options={[{ key: "all", label: "Any event" }, ...events.map((e) => ({ key: e.id, label: `${e.icon || "🎉"} ${e.name}`, count: pool.filter((g) => guestInEvent(g, e.id)).length }))]}
+    />
+  {/if}
+  {#snippet footer()}
+    <div class="flex gap-2 items-center">
+      <Btn kind="ghost" onclick={clearAll} disabled={chips.length === 0}>Clear</Btn>
+      <div class="flex-1"></div>
+      <Btn onclick={() => (sheet = null)}>Show {shown.length} invite{shown.length === 1 ? "" : "s"}</Btn>
+    </div>
+  {/snippet}
+</Sheet>
+
+<Sheet open={sheet === "more"} title="Guest tools" onClose={() => (sheet = null)}>
+  <div class="wb-menu">
+    {#if !readonly}
+      <button style="border-color:{C.line};color:{C.ink}" onclick={() => ((showInvites = !showInvites), (sheet = null))}>
+        <span style="font-size:20px">💬</span>
+        <span class="flex-1"><b>WhatsApp invitations</b><br /><span class="text-xs" style="color:{C.muted}">Message template and bulk sending</span></span>
+        {#if showInvites}<span class="text-xs" style="color:{C.green}">On screen</span>{/if}
+      </button>
+      <button style="border-color:{C.line};color:{C.ink}" onclick={() => ((manageGroups = !manageGroups), (sheet = null))}>
+        <span style="font-size:20px">🏷️</span>
+        <span class="flex-1"><b>Manage groups</b><br /><span class="text-xs" style="color:{C.muted}">Rename, merge or remove group labels</span></span>
+        {#if manageGroups}<span class="text-xs" style="color:{C.green}">On screen</span>{/if}
+      </button>
+    {/if}
+    <button style="border-color:{C.line};color:{C.ink}" onclick={() => ((view = view === "tree" ? "list" : "tree"), (sheet = null))}>
+      <span style="font-size:20px">{view === "tree" ? "📋" : "🌳"}</span>
+      <span class="flex-1"><b>Switch to {view === "tree" ? "list" : "family tree"}</b></span>
+    </button>
+  </div>
+  <p class="text-xs mt-3" style="color:{C.muted}">
+    Tip: use “/” in a guest's group to nest families, e.g. <b>Joan's Family / Father's side</b>. Each level becomes its own branch in the tree.
+  </p>
+</Sheet>
