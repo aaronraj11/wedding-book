@@ -106,3 +106,64 @@ fieldset.wb-fs:disabled textarea {
     font-size: 13px !important;
   }
 }
+
+/* guest card: compact square actions on phones, labelled from sm up */
+.wb-gact {
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+}
+/* RSVP segmented control: equal thirds, full width on phones */
+.wb-rsvp {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+}
+.wb-rsvp > button {
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (min-width: 640px) {
+  .wb-rsvp { max-width: 360px; }
+}
+.wb-fs:disabled .wb-rsvp > button,
+.wb-fs:disabled .wb-gact { cursor: default; }
+
+/* family member row: phone = name + ✕ on top, type + diet below; wider = one line */
+.wb-mrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-areas: "name name x" "type diet diet";
+  gap: 8px;
+  align-items: center;
+}
+.wb-mname { grid-area: name; min-width: 0; }
+.wb-mtype { grid-area: type; min-width: 0; }
+.wb-mdiet { grid-area: diet; min-width: 0; }
+.wb-mx { grid-area: x; }
+@media (min-width: 640px) {
+  .wb-mrow { display: flex; flex-wrap: wrap; }
+  .wb-mname { width: 220px; }
+  .wb-mtype { width: 110px; }
+  .wb-mdiet { width: 140px; }
+}
+@media (max-width: 639px) {
+  .wb-mrow + .wb-mrow { padding-top: 10px; border-top: 1px dashed var(--c-line); }
+}

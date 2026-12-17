@@ -426,8 +426,44 @@
   {#if view === "list"}
     {#each shown as g (g.id)}
       <Card style="padding:14px">
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="font-semibold text-base mr-1">{g.name}</div>
+        <!-- row 1: name + compact actions (icons on phones, labels from sm up) -->
+        <div class="flex items-start gap-2">
+          <div class="font-semibold text-base flex-1 min-w-0" style="overflow-wrap:anywhere;padding-top:6px">{g.name}</div>
+          <div class="flex gap-1.5 flex-shrink-0">
+            {#if g.phone}
+              <button
+                class="wb-gact"
+                onclick={() => sendWhatsApp(g)}
+                title={g.invitedAt ? "Send again on WhatsApp" : "Send invitation on WhatsApp"}
+                aria-label={g.invitedAt ? "Send again on WhatsApp" : "Send invitation on WhatsApp"}
+                style="border-color:{C.waBtn};background:{g.invitedAt ? 'transparent' : C.waSoft};color:{C.waBtn}"
+              >
+                💬<span class="hidden sm:inline">WhatsApp</span>
+              </button>
+            {/if}
+            {#if !readonly}
+              <button
+                class="wb-gact"
+                onclick={() => (editId = editId === g.id ? null : g.id)}
+                aria-label={editId === g.id ? "Done editing" : "Edit guest"}
+                style="border-color:{editId === g.id ? C.gold : C.line};background:{editId === g.id ? C.goldSoft : 'transparent'};color:{editId === g.id ? C.gold : C.ink}"
+              >
+                {#if editId === g.id}Done{:else}✏️<span class="hidden sm:inline">Edit</span>{/if}
+              </button>
+              <button
+                class="wb-gact"
+                onclick={() => (confirmDelete = confirmDelete === g.id ? null : g.id)}
+                aria-label="Delete guest"
+                style="border-color:{C.line};color:{C.red}"
+              >
+                ✕
+              </button>
+            {/if}
+          </div>
+        </div>
+
+        <!-- row 2: facts -->
+        <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
           <Pill tone={g.side === "bride" ? "gold" : "green"}>{g.side === "bride" ? "Bride" : "Groom"}</Pill>
           {#if g.group}<Pill>{g.group}</Pill>{/if}
           <Pill>
@@ -441,37 +477,28 @@
           {#if num(g.pledgeAmount) > 0}
             <Pill tone="gold">💝 pledged {RM(g.pledgeAmount)} · {g.pledgeMethod === "qr" ? "QR" : "cash"}</Pill>
           {/if}
-          {#if g.phone}
-            <span class="text-xs" style="color:{C.muted}">{g.phone}</span>
-          {/if}
           {#if g.invitedAt}
             <Pill tone="green">📨 Invited {new Date(g.invitedAt).toLocaleDateString("en-MY", { day: "numeric", month: "short" })}</Pill>
           {/if}
-          <div class="ml-auto flex flex-wrap gap-2 items-center justify-end">
-            {#if g.phone}
-              <button
-                onclick={() => sendWhatsApp(g)}
-                title={g.invitedAt ? "Send again on WhatsApp" : "Send invitation on WhatsApp"}
-                style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {C.waBtn};background:{g.invitedAt ? 'transparent' : C.waSoft};color:{C.waBtn}"
-              >
-                💬 WhatsApp
-              </button>
-            {/if}
-            {#each [["pending", "Pending"], ["yes", "Attending"], ["no", "Declined"]] as [k, label] (k)}
-              <button
-                onclick={() => patch(g.id, { rsvp: k, confirmedPax: k === "yes" ? g.confirmedPax || g.invitedPax : "" })}
-                style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {g.rsvp === k ? (k === 'yes' ? C.green : k === 'no' ? C.red : C.gold) : C.line};background:{g.rsvp === k ? (k === 'yes' ? C.greenSoft : k === 'no' ? C.redSoft : C.goldSoft) : 'transparent'};color:{g.rsvp === k ? (k === 'yes' ? C.green : k === 'no' ? C.red : C.gold) : C.muted}"
-              >
-                {label}
-              </button>
-            {/each}
-            {#if !readonly}
-              <Btn kind="ghost" small onclick={() => (editId = editId === g.id ? null : g.id)}>
-                {editId === g.id ? "Done" : "✏️ Edit"}
-              </Btn>
-              <Btn kind="danger" small onclick={() => (confirmDelete = confirmDelete === g.id ? null : g.id)}>✕</Btn>
-            {/if}
-          </div>
+          {#if g.phone}
+            <span class="text-xs" style="color:{C.muted}">{g.phone}</span>
+          {/if}
+        </div>
+
+        <!-- row 3: RSVP as one segmented control, full width on phones -->
+        <div class="wb-rsvp mt-2.5" role="radiogroup" aria-label="RSVP for {g.name}" style="border-color:{C.line}">
+          {#each [["pending", "Pending"], ["yes", "Attending"], ["no", "Declined"]] as [k, label] (k)}
+            {@const on = g.rsvp === k}
+            {@const tone = k === "yes" ? [C.green, C.greenSoft] : k === "no" ? [C.red, C.redSoft] : [C.gold, C.goldSoft]}
+            <button
+              role="radio"
+              aria-checked={on}
+              onclick={() => patch(g.id, { rsvp: k, confirmedPax: k === "yes" ? g.confirmedPax || g.invitedPax : "" })}
+              style="background:{on ? tone[1] : 'transparent'};color:{on ? tone[0] : C.muted};box-shadow:{on ? `inset 0 0 0 1.5px ${tone[0]}` : 'none'}"
+            >
+              {label}
+            </button>
+          {/each}
         </div>
 
         {#if confirmDelete === g.id}
@@ -588,10 +615,10 @@
                 oninput={(e) => patch(g.id, { confirmedBabies: e.target.value })}
               />
             </Field>
-            <div class="pb-2 text-xs" style="color:{C.muted}">
+            <div class="sm:pb-2 text-xs basis-full sm:basis-auto" style="color:{C.muted}">
               = <b style="color:{C.green}">{eatingOf(g)}</b> eating pax for catering
             </div>
-            <Field label="Notes" className="flex-1 min-w-40">
+            <Field label="Notes" className="w-full sm:w-auto sm:flex-1 sm:min-w-40">
               <input class="wb-input" value={g.dietary} oninput={(e) => patch(g.id, { dietary: e.target.value })} placeholder="Halal, allergies, kids' seats…" />
             </Field>
           </div>

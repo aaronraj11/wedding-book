@@ -10,25 +10,24 @@
 
 <div class="grid gap-2">
   {#each members as m, i (i)}
-    <div class="flex gap-2 items-center flex-wrap">
+    <div class="wb-mrow">
       <input
-        class="wb-input"
-        style="width:220px"
+        class="wb-input wb-mname"
         value={m.name}
         placeholder={`Member ${i + 1} — name`}
         oninput={(e) => set(i, { name: e.target.value })}
       />
-      <select class="wb-input" style="width:110px" value={m.type || "adult"} onchange={(e) => set(i, { type: e.target.value })}>
+      <select class="wb-input wb-mtype" value={m.type || "adult"} onchange={(e) => set(i, { type: e.target.value })}>
         <option value="adult">Adult</option>
         <option value="baby">Baby 👶</option>
       </select>
       {#if (m.type || "adult") !== "baby"}
-        <select class="wb-input" style="width:140px" value={m.diet || "non"} onchange={(e) => set(i, { diet: e.target.value })}>
+        <select class="wb-input wb-mdiet" value={m.diet || "non"} onchange={(e) => set(i, { diet: e.target.value })}>
           <option value="non">Non-vegetarian</option>
           <option value="veg">Vegetarian 🥗</option>
         </select>
       {/if}
-      <Btn kind="danger" small onclick={() => removeRow(i)}>✕</Btn>
+      <span class="wb-mx"><Btn kind="danger" small onclick={() => removeRow(i)}>✕</Btn></span>
     </div>
   {/each}
   <div>
