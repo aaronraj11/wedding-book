@@ -450,7 +450,6 @@
     </button>
     {#if showClashes}
     <Card style="border-color:{C.gold}">
-    <Card style="border-color:{C.gold}">
       <div class="wb-serif" style="font-size:18px;font-weight:600">⚠️ Duplicate name check</div>
       {#if clashes.inviteDupes.length > 0}
         <p class="text-sm mt-2">
@@ -474,7 +473,6 @@
           at the door.
         </p>
       {/if}
-    </Card>
     </Card>
     {/if}
   {/if}

@@ -4,6 +4,7 @@
   // person's access (lib/access.js).
   import Petals from "../components/Petals.svelte";
   import PageFooter from "../components/PageFooter.svelte";
+  import { weddingDate } from "../lib/events.js";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { wd, startWedding, stopWedding, up } from "../stores/wedding.svelte.js";
   import { pd, startPeople } from "../stores/people.svelte.js";
@@ -61,7 +62,7 @@
   const stats = $derived(ready ? computeStats(wd.data, side) : null);
 
   const daysLeft = $derived.by(() => {
-    const d = ready && (wd.data.settings.date || (wd.data.events && wd.data.events[0] && wd.data.events[0].date));
+    const d = ready && weddingDate(wd.data);
     if (!d) return null;
     return Math.round((new Date(d) - new Date(new Date().toDateString())) / 86400000);
   });
@@ -259,7 +260,7 @@
       {:else if view === "people"}
         <People {me} {wedding} readonly={ro("people")} />
       {/if}
-      <PageFooter couple={wd.data.settings.couple} date={wd.data.settings.date || (wd.data.events && wd.data.events[0] && wd.data.events[0].date)} />
+      <PageFooter couple={wd.data.settings.couple} date={weddingDate(wd.data)} />
     </div>
   </div>
 {/if}

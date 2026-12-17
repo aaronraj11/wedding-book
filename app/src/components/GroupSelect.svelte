@@ -21,9 +21,21 @@
   // svelte-ignore state_referenced_locally
   let draft = $state(custom ? value : "");
   const showCustom = $derived(custom || (value !== "" && !options.includes(value)));
+  // Saved when you leave the box or press Enter, not on every letter: saving
+  // each keystroke moved the guest/item into a new tree branch per letter,
+  // which rebuilt this component and threw the cursor out of the box.
+  function commit() {
+    if (draft === value) return;
+    // an empty box means "still typing", not "remove it", unless empty is allowed
+    if (draft.trim() !== "" || allowNone) onChange(draft);
+  }
   // keep the box in step when the value changes from elsewhere (another device)
+  let lastValue = value;
   $effect(() => {
-    if (showCustom && draft.trim() !== "" && draft !== value) draft = value;
+    if (value !== lastValue) {
+      lastValue = value;
+      if (showCustom && value !== "") draft = value;
+    }
   });
 </script>
 
@@ -55,11 +67,9 @@
       style="flex:1;min-width:150px"
       value={draft}
       {placeholder}
-      oninput={(e) => {
-        draft = e.target.value;
-        // an empty box means "still typing", not "remove it", unless empty is allowed
-        if (draft.trim() !== "" || allowNone) onChange(draft);
-      }}
+      oninput={(e) => (draft = e.target.value)}
+      onchange={commit}
+      onkeydown={(e) => e.key === "Enter" && commit()}
     />
   {/if}
 </div>

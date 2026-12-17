@@ -1,14 +1,13 @@
 <script>
   // "Your day" timeline inside the home header: every event with its date and
   // countdown, plus one Edit button (owners) that opens a sheet to manage them.
-  // One event is the main day: its date IS the wedding date (settings.date),
-  // so the two can never disagree. Which one is stored in settings.mainEventId;
-  // older data without it falls back to the event dated on the wedding date,
-  // then to the first event.
+  // One event is the main day (lib/events.js): its date IS the wedding date
+  // (settings.date), so the two can never disagree.
   import { C } from "../stores/theme.svelte.js";
   import { wd, up } from "../stores/wedding.svelte.js";
   import { EVENT_ICONS } from "../lib/constants.js";
   import { uid } from "../lib/utils.js";
+  import { mainEvent } from "../lib/events.js";
   import Btn from "../components/Btn.svelte";
   import Sheet from "../components/Sheet.svelte";
 
@@ -19,12 +18,7 @@
 
   const events = $derived(wd.data.events || []);
   const settings = $derived(wd.data.settings || {});
-  const mainId = $derived(
-    (events.find((e) => e.id === settings.mainEventId) ||
-      (settings.date && events.find((e) => e.date === settings.date)) ||
-      events[0] ||
-      {}).id
-  );
+  const mainId = $derived((mainEvent(wd.data) || {}).id);
   const dateOf = (e) => (e.id === mainId ? settings.date || e.date || "" : e.date || "");
 
   const today = () => new Date(new Date().toDateString());
