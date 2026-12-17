@@ -40,6 +40,10 @@ export const TEMPLATES = {
     label: "Coordinator",
     perms: { ...all("none"), guests: "view", catering: "view", todos: "edit", team: "edit", dayof: "edit" },
   },
+  manager: {
+    label: "Manager",
+    perms: { ...all("none"), guests: "edit", catering: "edit", todos: "edit", team: "edit", dayof: "edit" },
+  },
   usher: { label: "Usher", perms: { ...all("none"), dayof: "edit" } },
   viewer: { label: "Family viewer", perms: { ...all("none"), guests: "view", team: "view" } },
 };

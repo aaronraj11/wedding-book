@@ -8,7 +8,7 @@
   import Pill from "../components/Pill.svelte";
   import Stat from "../components/Stat.svelte";
 
-  let { side, readonly = false } = $props();
+  let { side, readonly = false, showGifts = true } = $props();
 
   const pool = $derived(side ? wd.data.guests.filter((g) => g.side === side) : wd.data.guests);
   const patch = (id, p) => up({ guests: wd.data.guests.map((g) => (g.id === id ? { ...g, ...p } : g)) });
@@ -25,7 +25,7 @@
 </script>
 
 <div class="grid grid-cols-1 gap-4">
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+  <div class="grid grid-cols-2 {showGifts ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-3">
     <Stat
       label="Arrived"
       value={`${arrivedPax} pax`}
@@ -38,7 +38,9 @@
       sub={expectedPax > 0 ? `${Math.min(100, Math.round((arrivedPax / expectedPax) * 100))}% arrived` : "no confirmed RSVPs"}
     />
     <Stat label="Still awaited" value={awaited.length} sub="confirmed but not here yet" tone={awaited.length > 0 ? C.gold : C.green} />
-    <Stat label="Gift pledges" value={RM(pledgeCash + pledgeQr)} sub={`${RM(pledgeCash)} cash · ${RM(pledgeQr)} QR`} tone={C.gold} />
+    {#if showGifts}
+      <Stat label="Gift pledges" value={RM(pledgeCash + pledgeQr)} sub={`${RM(pledgeCash)} cash · ${RM(pledgeQr)} QR`} tone={C.gold} />
+    {/if}
   </div>
 
   <fieldset class="wb-fs" disabled={readonly}>
@@ -68,7 +70,7 @@
             <Pill tone={match ? "green" : "red"}>
               {num(g.checkedInPax)} pax{num(g.checkedInBabies) > 0 ? ` · ${num(g.checkedInBabies)} 👶` : ""}{!match ? ` (expected ${expected})` : ""}
             </Pill>
-            {#if num(g.pledgeAmount) > 0}
+            {#if showGifts && num(g.pledgeAmount) > 0}
               <Pill tone="gold">💝 {RM(g.pledgeAmount)} · {g.pledgeMethod === "qr" ? "QR" : "cash"}</Pill>
             {/if}
             {#if Array.isArray(g.checkedInMembers) && g.checkedInMembers.length > 0}

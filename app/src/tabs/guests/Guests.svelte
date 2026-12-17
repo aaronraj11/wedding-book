@@ -20,7 +20,7 @@
   import OptionList from "../../components/OptionList.svelte";
   import Toolbar from "../../components/Toolbar.svelte";
 
-  let { side, readonly = false } = $props();
+  let { side, readonly = false, showGifts = true } = $props();
 
   let form = $state({ name: "", side: "bride", group: "", invitedPax: 1, phone: "", members: [{ name: "", type: "adult" }] });
   $effect(() => {
@@ -258,7 +258,7 @@
               🎟️ {num(g.checkedInPax)} arrived{num(g.checkedInBabies) > 0 ? ` · ${num(g.checkedInBabies)} 👶` : ""}{num(g.checkedInPax) !== num(g.confirmedPax || g.invitedPax) ? ` (expected ${num(g.confirmedPax || g.invitedPax)})` : ""}
             </Pill>
           {/if}
-          {#if num(g.pledgeAmount) > 0}
+          {#if showGifts && num(g.pledgeAmount) > 0}
             <Pill tone="gold">💝 pledged {RM(g.pledgeAmount)} · {g.pledgeMethod === "qr" ? "QR" : "cash"}</Pill>
           {/if}
           {#if g.invitedAt}

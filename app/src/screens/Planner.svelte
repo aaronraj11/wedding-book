@@ -247,7 +247,7 @@
           </div>
         {/if}
       {:else if view === "guests"}
-        <Guests {side} readonly={ro("guests")} />
+        <Guests {side} readonly={ro("guests")} showGifts={canView(me, "gifts")} />
       {:else if view === "catering"}
         <Catering readonly={ro("catering")} />
       {:else if view === "budget"}
@@ -259,7 +259,7 @@
       {:else if view === "gifts"}
         <Gifts {side} readonly={ro("gifts")} />
       {:else if view === "dayof"}
-        <DayOf {side} readonly={ro("dayof")} />
+        <DayOf {side} readonly={ro("dayof")} showGifts={canView(me, "gifts")} />
       {:else if view === "data"}
         <DataPanel readonly={ro("data")} />
       {:else if view === "people"}
