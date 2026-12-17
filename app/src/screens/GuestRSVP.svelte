@@ -80,30 +80,32 @@
     busy = true;
     err = "";
     try {
-      // re-read the latest shared data so we don't overwrite other people's edits
-      const r = await storage.get(DATA_KEY(app.wedding), true);
-      const fresh = r && r.value ? JSON.parse(r.value) : { ...EMPTY };
-      fresh.guests = (fresh.guests || []).map((g) =>
-        g.id === sel.id
-          ? coming === "yes"
-            ? {
-                ...g,
-                rsvp: "yes",
-                confirmedPax: num(pax) || 1,
-                confirmedBabies: String(num(babies)),
-                dietary: dietary.trim(),
-                rsvpAt: Date.now(),
-                ...(membersOf(sel).length > 0
-                  ? {
-                      confirmedMembers: $state.snapshot(selMembers),
-                      members: membersOf(g).map((m) => ({ ...m, diet: memberDiets[m.name] || m.diet || "non" })),
-                    }
-                  : { confirmedVeg: Math.min(num(vegCount), num(pax) || 1) }),
-              }
-            : { ...g, rsvp: "no", confirmedPax: "", confirmedBabies: "", rsvpAt: Date.now() }
-          : g
-      );
-      await storage.set(DATA_KEY(app.wedding), JSON.stringify(fresh), true);
+      // atomic read-modify-write on the latest shared data, so a planner editing at
+      // the same moment doesn't lose their change (and neither does this guest)
+      await storage.update(DATA_KEY(app.wedding), (cur) => {
+        const fresh = cur ? JSON.parse(cur) : { ...EMPTY };
+        fresh.guests = (fresh.guests || []).map((g) =>
+          g.id === sel.id
+            ? coming === "yes"
+              ? {
+                  ...g,
+                  rsvp: "yes",
+                  confirmedPax: num(pax) || 1,
+                  confirmedBabies: String(num(babies)),
+                  dietary: dietary.trim(),
+                  rsvpAt: Date.now(),
+                  ...(membersOf(sel).length > 0
+                    ? {
+                        confirmedMembers: $state.snapshot(selMembers),
+                        members: membersOf(g).map((m) => ({ ...m, diet: memberDiets[m.name] || m.diet || "non" })),
+                      }
+                    : { confirmedVeg: Math.min(num(vegCount), num(pax) || 1) }),
+                }
+              : { ...g, rsvp: "no", confirmedPax: "", confirmedBabies: "", rsvpAt: Date.now() }
+            : g
+        );
+        return JSON.stringify(fresh);
+      });
       done = true;
     } catch (e) {
       err = "Couldn't save your reply — please try again, or message the couple directly.";

@@ -107,11 +107,11 @@
               {daysLeft > 0 ? `${daysLeft} days to go` : daysLeft === 0 ? "It's today! 🎉" : "Married!"}
             </Pill>
           {/if}
-          <span class="text-xs" style="color:{wd.saveState === 'error' ? C.red : C.muted}">
+          <span class="text-xs" style="color:{wd.saveState === 'error' ? C.red : C.muted};font-weight:{wd.saveState === 'error' ? 700 : 400}">
             {wd.saveState === "saving"
               ? "Saving…"
               : wd.saveState === "error"
-                ? "Couldn't save — will retry on next change"
+                ? "⚠️ Not saved yet. Retrying, keep this page open"
                 : "Saved · shared with your team"}
           </span>
         </div>

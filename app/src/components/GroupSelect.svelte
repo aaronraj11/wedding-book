@@ -11,11 +11,20 @@
     allowNone = true,
   } = $props();
 
-  // intentionally captures the INITIAL value only (legacy useState(() => …) semantics);
-  // showCustom below re-derives against the live props
+  // custom = the "Other" text box is open. It opens on its own when the current
+  // value isn't one of the options. Picking "Other" opens an empty box but leaves
+  // the value alone until something is typed: clearing it straight away used to
+  // move budget items into an unnamed category and remount this component,
+  // which closed the box before anything could be typed.
   // svelte-ignore state_referenced_locally
   let custom = $state(value !== "" && !options.includes(value));
+  // svelte-ignore state_referenced_locally
+  let draft = $state(custom ? value : "");
   const showCustom = $derived(custom || (value !== "" && !options.includes(value)));
+  // keep the box in step when the value changes from elsewhere (another device)
+  $effect(() => {
+    if (showCustom && draft.trim() !== "" && draft !== value) draft = value;
+  });
 </script>
 
 <div class="flex gap-2 items-center flex-wrap" style="width:100%">
@@ -26,9 +35,10 @@
     onchange={(e) => {
       if (e.target.value === "__other__") {
         custom = true;
-        onChange("");
+        draft = "";
       } else {
         custom = false;
+        draft = "";
         onChange(e.target.value);
       }
     }}
@@ -43,9 +53,13 @@
     <input
       class="wb-input"
       style="flex:1;min-width:150px"
-      {value}
+      value={draft}
       {placeholder}
-      oninput={(e) => onChange(e.target.value)}
+      oninput={(e) => {
+        draft = e.target.value;
+        // an empty box means "still typing", not "remove it", unless empty is allowed
+        if (draft.trim() !== "" || allowNone) onChange(draft);
+      }}
     />
   {/if}
 </div>

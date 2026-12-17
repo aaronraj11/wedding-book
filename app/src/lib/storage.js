@@ -4,7 +4,7 @@
 //
 // Firestore doc shape (MUST stay identical to the legacy app):
 //   collection "kv", doc id = key, fields { value: <string>, client: <clientId>, updatedAt: <serverTimestamp> }
-import { doc, getDoc, setDoc, deleteDoc, onSnapshot, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, deleteDoc, onSnapshot, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db, authReady } from "./firebase.js";
 
 const _doc = (key) => doc(db, "kv", key);
@@ -39,7 +39,24 @@ export const storage = {
     localStorage.setItem(key, String(value));
   },
 
-  // live updates: calls cb({value, client}) whenever the doc changes (shared keys only)
+  // atomic read-modify-write of a shared doc: fn(currentValueOrNull) returns the
+  // value to write (or null to write nothing). Firestore retries fn if someone
+  // else writes the doc in between, so nobody's edit is silently overwritten.
+  // Resolves to the value written (or the current value when fn returned null).
+  async update(key, fn) {
+    await authReady;
+    return runTransaction(db, async (tx) => {
+      const snap = await tx.get(_doc(key));
+      const cur = snap.exists() ? snap.data().value : null;
+      const next = fn(cur);
+      if (next === null || next === undefined || next === cur) return cur;
+      tx.set(_doc(key), { value: String(next), client: CLIENT_ID, updatedAt: serverTimestamp() });
+      return String(next);
+    });
+  },
+
+  // live updates: calls cb({value, client}) whenever the doc changes (shared keys only).
+  // Only confirmed server state is delivered (never this device's unconfirmed writes).
   subscribe(key, cb) {
     let un = null;
     let cancelled = false;
@@ -47,6 +64,7 @@ export const storage = {
       .then(() => {
         if (cancelled) return;
         un = onSnapshot(_doc(key), (snap) => {
+          if (snap.metadata.hasPendingWrites) return;
           if (snap.exists()) {
             const d = snap.data();
             cb({ value: d.value, client: d.client || null });

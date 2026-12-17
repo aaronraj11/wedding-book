@@ -89,23 +89,25 @@
     busy = true;
     err = "";
     try {
-      // re-read the latest shared data so we don't overwrite other people's edits
-      const r = await storage.get(DATA_KEY(app.wedding), true);
-      const fresh = r && r.value ? JSON.parse(r.value) : { ...EMPTY };
-      fresh.guests = (fresh.guests || []).map((g) =>
-        g.id === sel.id
-          ? {
-              ...g,
-              checkedInAt: Date.now(),
-              checkedInPax: num(pax) || 1,
-              checkedInBabies: Math.min(num(babies), num(pax) || 1),
-              ...(membersOf(sel).length > 0 ? { checkedInMembers: $state.snapshot(checkedMembers) } : {}),
-              pledgeAmount: giftIntent === "yes" ? num(amount) : 0,
-              pledgeMethod: giftIntent === "yes" ? method || "cash" : "",
-            }
-          : g
-      );
-      await storage.set(DATA_KEY(app.wedding), JSON.stringify(fresh), true);
+      // atomic read-modify-write on the latest shared data, so a planner editing at
+      // the same moment doesn't lose their change (and neither does this guest)
+      await storage.update(DATA_KEY(app.wedding), (cur) => {
+        const fresh = cur ? JSON.parse(cur) : { ...EMPTY };
+        fresh.guests = (fresh.guests || []).map((g) =>
+          g.id === sel.id
+            ? {
+                ...g,
+                checkedInAt: Date.now(),
+                checkedInPax: num(pax) || 1,
+                checkedInBabies: Math.min(num(babies), num(pax) || 1),
+                ...(membersOf(sel).length > 0 ? { checkedInMembers: $state.snapshot(checkedMembers) } : {}),
+                pledgeAmount: giftIntent === "yes" ? num(amount) : 0,
+                pledgeMethod: giftIntent === "yes" ? method || "cash" : "",
+              }
+            : g
+        );
+        return JSON.stringify(fresh);
+      });
       done = true;
     } catch (e) {
       err = "Couldn't save your check-in — please try again, or find one of the ushers.";

@@ -44,6 +44,7 @@ Deep-link a specific wedding with `?w=<code>` — e.g. `https://wedding-book.aar
   - `w:<code>:meta` — registration record (couple, created date)
   - `registry` — list of all weddings, read by master control
 - Sessions, theme, and last-opened wedding stay in `localStorage` per device.
+- **Concurrent editing** — the wedding doc is synced with a three-way merge (`app/src/lib/merge.js`), not last-write-wins. Changes from other devices merge into what's on screen without touching the field you're typing in, and every write (planner saves and the RSVP/check-in kiosks) is a Firestore transaction that merges against the latest stored version. Conflicting edits to the *same* field: the saving device wins.
 
 After editing anything under `app/src/`, rebuild with `cd app && npm run build` — Vite outputs straight into `deploy/`. Dev server: `npm run dev` in `app/` (port 5173).
 

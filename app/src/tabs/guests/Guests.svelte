@@ -140,8 +140,11 @@
 
   const pool = $derived(side ? wd.data.guests.filter((g) => g.side === side) : wd.data.guests);
 
+  // the invite being edited stays on screen even if the edit stops it matching
+  // the search or filter (e.g. renaming it), otherwise it vanishes mid-typing
   const shown = $derived(
     pool.filter((g) => {
+      if (g.id === editId) return true;
       const f =
         filter === "all" ||
         (filter === "yes" && g.rsvp === "yes") ||

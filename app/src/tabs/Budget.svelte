@@ -95,7 +95,17 @@
     return e ? `${e.icon || "🎉"} ${e.name}` : null;
   };
 
-  const visible = $derived(wd.data.budget.filter((b) => evFilter === "all" || b.eventId === evFilter || (!b.eventId && evFilter === "untagged")));
+  // the vendor being edited stays put (same filter result, same category card)
+  // until "Done", so retagging or recategorising it doesn't yank the inputs away
+  // mid-typing. editCat is the category it had when editing started.
+  let editCat = $state(null);
+  const openEdit = (b) => {
+    editCat = editId === b.id ? null : b.category;
+    editId = editId === b.id ? null : b.id;
+  };
+  const visible = $derived(
+    wd.data.budget.filter((b) => b.id === editId || evFilter === "all" || b.eventId === evFilter || (!b.eventId && evFilter === "untagged"))
+  );
   const filteredTotal = $derived(visible.filter((b) => !isShortlisted(b)).reduce((s, x) => s + num(x.actual), 0));
   const filteredPaid = $derived(visible.filter((b) => !isShortlisted(b)).reduce((s, x) => s + paidOf(x), 0));
 
@@ -103,7 +113,8 @@
   const groupByCat = (list) => {
     const map = {};
     list.forEach((b) => {
-      (map[b.category] = map[b.category] || []).push(b);
+      const cat = b.id === editId && editCat !== null ? editCat : b.category;
+      (map[cat] = map[cat] || []).push(b);
     });
     return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
   };
@@ -410,7 +421,7 @@
                       : ""}
                   </Pill>
                 {/if}
-                <Btn kind="ghost" small onclick={() => (editId = editId === b.id ? null : b.id)}>
+                <Btn kind="ghost" small onclick={() => openEdit(b)}>
                   {editId === b.id ? "Done" : "✏️ Edit"}
                 </Btn>
                 <Btn kind="danger" small onclick={() => remove(b.id)}>✕</Btn>
