@@ -53,14 +53,15 @@
     try {
       const hashed = await makePin(pin);
       let used = false;
-      await changePeople((list) =>
-        list.map((p) => {
+      await changePeople((list) => {
+        used = false; // the callback reruns if the transaction retries
+        return list.map((p) => {
           // re-check against the latest copy: the link may have just been used or replaced
           if (p.id !== id || !p.invite || p.invite.tokenHash !== tokenHash || p.invite.expiresAt < Date.now()) return p;
           used = true;
           return { ...p, pin: hashed, status: "active", invite: null };
-        })
-      );
+        });
+      });
       if (!used) throw new Error("link no longer valid");
       onJoined(id);
     } catch (e) {

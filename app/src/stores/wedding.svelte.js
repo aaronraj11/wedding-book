@@ -167,7 +167,9 @@ async function flush() {
     });
     if (code !== myCode) return;
     const stored = written ? normalize(JSON.parse(written), from) : sent;
-    lastWritten = stored;
+    // if the echo of this write already arrived, base is it: keeping a stale
+    // lastWritten would later make a real edit back to this state look saved
+    lastWritten = deepEqual(base, stored) ? null : stored;
     // pull in whatever the transaction merged from others, keeping anything
     // typed on this device while the save was in flight
     const local = localSnapshot();

@@ -25,9 +25,12 @@ const parse = (v) => {
 
 // first open after the update: build people from the old role passcodes
 async function migrate(weddingCode) {
+  // a failed read throws to startPeople (shows the error, writes nothing):
+  // writing an empty list here would wipe the sign-ins and open the
+  // "first owner" setup to anyone with the wedding code
+  const a = await storage.get(ACCT_KEY(weddingCode), true);
   let accounts = {};
   try {
-    const a = await storage.get(ACCT_KEY(weddingCode), true);
     accounts = a && a.value ? JSON.parse(a.value) : {};
   } catch (e) {}
   const people = migrateAccounts(accounts);

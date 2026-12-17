@@ -111,18 +111,28 @@
       if (needsSetup) {
         const id = "p-" + uid();
         const name = setupName.trim();
-        await changePeople((list) => [
-          ...list,
-          { id, name, template: "owner", scope: "both", perms: { ...TEMPLATES.owner.perms }, status: "active", pin: hashed, invite: null, createdAt: Date.now() },
-        ]);
+        await changePeople((list) => {
+          // someone may have finished setup a moment ago on another phone
+          if (list.some((p) => p.status === "active")) throw new Error("already set up");
+          return [
+            ...list,
+            { id, name, template: "owner", scope: "both", perms: { ...TEMPLATES.owner.perms }, status: "active", pin: hashed, invite: null, createdAt: Date.now() },
+          ];
+        });
         onLogin(id);
       } else {
         await updatePerson(person.id, { pin: hashed });
         onLogin(person.id);
       }
     } catch (e) {
-      err = "Couldn't save your PIN. Check your connection and try again.";
-      stage = "newpin";
+      if (e && e.message === "already set up") {
+        err = "Someone has just set this wedding up. Pick your name, or ask them to invite you.";
+        setupStarted = false;
+        stage = "pin";
+      } else {
+        err = "Couldn't save your PIN. Check your connection and try again.";
+        stage = "newpin";
+      }
     }
     busy = false;
   }
@@ -178,6 +188,7 @@
       <div class="text-center">
         <h1 class="wb-serif" style="margin:0;font-size:clamp(32px,8vw,48px);font-weight:600;line-height:1.1">Who's planning today?</h1>
         <p class="text-sm mt-2 mb-6" style="color:{C.muted}">Tap your name, then enter your PIN.</p>
+        {#if err && !picked}<p class="text-sm -mt-3 mb-4" style="color:{C.red}">{err}</p>{/if}
       </div>
       <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,190px));justify-content:center">
         {#each active as p (p.id)}

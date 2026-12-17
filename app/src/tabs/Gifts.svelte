@@ -189,7 +189,7 @@
   {:else if shown.length === 0}
     <Card><span class="text-sm" style="color:{C.muted}">Nobody matches that search or filter.</span></Card>
   {:else if view === "tree"}
-    <FamilyTree pool={shown} {side} {narrowing} card={entry} {summary} {leafRight} {leafDot} />
+    <FamilyTree pool={shown} {side} {narrowing} resetKey={[q, show, sideF].join("|")} card={entry} {summary} {leafRight} {leafDot} />
   {:else}
     <div style="border:1px solid {C.line};border-radius:16px;background:{C.card};padding:4px 8px">
       {#each shown as g (g.id)}

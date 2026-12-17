@@ -9,6 +9,11 @@
     placeholder = "Your own tag, e.g. Pastors from FGA (use / to nest)",
     noneLabel = "— no group —",
     allowNone = true,
+    // deferred: save on Enter / leaving the box instead of every letter. For
+    // boxes that edit a saved guest or item, where each save would move it
+    // to another branch and rebuild this box. Form fields stay live so their
+    // buttons always see what's typed.
+    deferred = false,
   } = $props();
 
   // custom = the "Other" text box is open. It opens on its own when the current
@@ -21,9 +26,6 @@
   // svelte-ignore state_referenced_locally
   let draft = $state(custom ? value : "");
   const showCustom = $derived(custom || (value !== "" && !options.includes(value)));
-  // Saved when you leave the box or press Enter, not on every letter: saving
-  // each keystroke moved the guest/item into a new tree branch per letter,
-  // which rebuilt this component and threw the cursor out of the box.
   function commit() {
     if (draft === value) return;
     // an empty box means "still typing", not "remove it", unless empty is allowed
@@ -67,7 +69,10 @@
       style="flex:1;min-width:150px"
       value={draft}
       {placeholder}
-      oninput={(e) => (draft = e.target.value)}
+      oninput={(e) => {
+        draft = e.target.value;
+        if (!deferred) commit();
+      }}
       onchange={commit}
       onkeydown={(e) => e.key === "Enter" && commit()}
     />

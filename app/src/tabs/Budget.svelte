@@ -470,6 +470,7 @@
                 </Field>
                 <Field label="Category" className="min-w-60">
                   <GroupSelect
+                    deferred
                     value={b.category || ""}
                     options={categoryOptions}
                     onChange={(v) => patch(b.id, { category: v })}
@@ -498,6 +499,7 @@
                 </Field>
                 <Field label="Paid by 💳" className="min-w-60">
                   <GroupSelect
+                    deferred
                     value={b.paidBy || ""}
                     options={payerOptions}
                     onChange={(v) => patch(b.id, { paidBy: v })}

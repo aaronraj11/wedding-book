@@ -8,7 +8,9 @@
 
   // summary/leafRight/leafDot let other pages (Gifts) reuse the same tree with
   // their own numbers; defaults are the guest-list ones
-  let { pool, side, narrowing = false, card, summary = null, leafRight = null, leafDot = null } = $props();
+  // resetKey: changes when the search or filters change (not when a guest is
+  // added, removed or drops out of a filter, which shouldn't fold the tree)
+  let { pool, side, narrowing = false, resetKey = "", card, summary = null, leafRight = null, leafDot = null } = $props();
 
   let expanded = $state({}); // path → true/false (explicit choice beats the default)
   let openId = $state(null); // guest whose card is open
@@ -19,7 +21,7 @@
   // a new search/filter resets manual open/close so matches are visible
   $effect(() => {
     narrowing;
-    pool.length;
+    resetKey;
     expanded = {};
   });
 

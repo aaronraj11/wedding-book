@@ -343,7 +343,7 @@
               </Field>
             {/if}
             <Field label="Group / relation" className="min-w-72">
-              <GroupSelect value={g.group || ""} options={groupOptions} onChange={(v) => patch(g.id, { group: v })} />
+              <GroupSelect deferred value={g.group || ""} options={groupOptions} onChange={(v) => patch(g.id, { group: v })} />
             </Field>
             {#if membersOf(g).length === 0}
               <Field label="Invited pax">
@@ -660,7 +660,7 @@
   {/if}
 
   {#if view === "tree" && shown.length > 0}
-    <FamilyTree pool={shown} {side} {narrowing} card={guestCard} />
+    <FamilyTree pool={shown} {side} {narrowing} resetKey={[q, status, sideF, evF].join("|")} card={guestCard} />
   {/if}
 
   {#if view === "list"}
