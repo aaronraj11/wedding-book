@@ -13,6 +13,8 @@
   import Sheet from "../components/Sheet.svelte";
   import OptionList from "../components/OptionList.svelte";
   import Toolbar from "../components/Toolbar.svelte";
+  import SectionTile from "../components/SectionTile.svelte";
+  import { reveal } from "../lib/motion.js";
 
   let { stats, readonly = false } = $props();
 
@@ -85,8 +87,21 @@
         },
       ],
     });
+    secOpen = { ...secOpen, [form.status === "shortlisted" ? "shortlisted" : "confirmed"]: true };
     form = { category: form.category, eventId: form.eventId, item: "", contactName: "", contactPhone: "", budgeted: "", actual: "", paidAmount: "", dueDate: "", deposit: "", handledBy: form.handledBy, paidBy: form.paidBy, note: "", status: form.status };
   }
+
+  // Confirmed / Shortlisted are big summary tiles; tap to open. They open by
+  // themselves while searching or filtering so matches are visible.
+  let secOpen = $state({});
+  const narrowingB = $derived(!!bSearch.trim() || evFilter !== "all");
+  $effect(() => {
+    narrowingB;
+    secOpen = {};
+  });
+  const RM0 = (n) => "RM " + Math.round(Number(n) || 0).toLocaleString("en-MY");
+  const isSecOpen = (k) => (k in secOpen ? secOpen[k] : narrowingB);
+  const toggleSec = (k) => (secOpen = { ...secOpen, [k]: !isSecOpen(k) });
 
   // items with no status (created before this feature) count as confirmed
   const isShortlisted = (b) => b.status === "shortlisted";
@@ -200,6 +215,7 @@
         <span class="wb-caret" class:open={showEstimate} style="color:{C.muted}">›</span>
       </button>
       {#if showEstimate}
+      <div transition:reveal>
       <p class="text-xs mt-1 mb-3" style="color:{C.muted}">
         How your real costs compare to what you planned, so you can see roughly how much is still left to spend.
       </p>
@@ -259,6 +275,7 @@
           </div>
         </div>
       {/if}
+      </div>
       {/if}
     </Card>
   {/if}
@@ -383,29 +400,53 @@
   {/if}
 
   <fieldset class="wb-fs" disabled={readonly}>
+  <div class="grid grid-cols-1 gap-3">
   {#if confirmedByCat.length > 0}
-    <div class="wb-serif" style="font-size:22px;font-weight:700;color:{C.green};border-bottom:2px solid {C.green};padding-bottom:3px">
-      ✅ Confirmed
-    </div>
-    {#each confirmedByCat as [cat, items] (cat)}
-      {@render categoryCard(cat, items)}
-    {/each}
+    {@const n = confirmedByCat.reduce((s, [, items]) => s + items.length, 0)}
+    <SectionTile
+      open={isSecOpen("confirmed")}
+      onToggle={() => toggleSec("confirmed")}
+      icon="✅"
+      title="Confirmed"
+      tone={C.green}
+      toneSoft={C.greenSoft}
+      value={RM0(filteredTotal)}
+      label="committed"
+      sub={`${n} vendor${n === 1 ? "" : "s"} · ${RM0(filteredPaid)} paid · ${RM0(Math.max(0, filteredTotal - filteredPaid))} to pay`}
+      pct={filteredTotal ? filteredPaid / filteredTotal : 0}
+      compact={`${n} vendor${n === 1 ? "" : "s"} · ${RM0(filteredTotal)}`}
+    >
+      <div class="grid grid-cols-1 gap-3 pt-1">
+        {#each confirmedByCat as [cat, items] (cat)}
+          {@render categoryCard(cat, items)}
+        {/each}
+      </div>
+    </SectionTile>
   {/if}
 
   {#if shortlistedByCat.length > 0}
-    <div>
-      <div class="wb-serif" style="font-size:22px;font-weight:700;color:{C.gold};border-bottom:2px solid {C.gold};padding-bottom:3px">
-        🔍 Shortlisted — still deciding
+    {@const n = shortlistedByCat.reduce((s, [, items]) => s + items.length, 0)}
+    <SectionTile
+      open={isSecOpen("shortlisted")}
+      onToggle={() => toggleSec("shortlisted")}
+      icon="🔍"
+      title="Shortlisted"
+      tone={C.gold}
+      toneSoft={C.goldSoft}
+      value={`${n}`}
+      label={`option${n === 1 ? "" : "s"} still deciding`}
+      sub={`${RM0(shortlistedTotal)} if you chose them all · not counted as committed`}
+      compact={`${n} option${n === 1 ? "" : "s"}`}
+    >
+      <p class="text-xs px-1 pt-1 pb-2" style="color:{C.muted}">Hit ✓ Confirm on the one you pick and it moves to Confirmed.</p>
+      <div class="grid grid-cols-1 gap-3">
+        {#each shortlistedByCat as [cat, items] (cat)}
+          {@render categoryCard(cat, items)}
+        {/each}
       </div>
-      <p class="text-xs mt-1" style="color:{C.muted}">
-        Options you're comparing — they don't count toward your committed spend ({RM(shortlistedTotal)} if you chose
-        them all). Hit ✓ Confirm on the one you pick.
-      </p>
-    </div>
-    {#each shortlistedByCat as [cat, items] (cat)}
-      {@render categoryCard(cat, items)}
-    {/each}
+    </SectionTile>
   {/if}
+  </div>
   </fieldset>
 </div>
 

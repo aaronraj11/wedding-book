@@ -14,6 +14,7 @@
   import OptionList from "../components/OptionList.svelte";
   import Toolbar from "../components/Toolbar.svelte";
   import FamilyTree from "./guests/FamilyTree.svelte";
+  import { reveal } from "../lib/motion.js";
 
   let { side, readonly = false } = $props();
 
@@ -93,6 +94,17 @@
 
   // whole ringgit for the stat cards so they fit three across on a phone
   const RM0 = (n) => "RM " + Math.round(Number(n) || 0).toLocaleString("en-MY");
+  // closed side tile: money received, and how many invites have given
+  const hero = (gs) => {
+    const n = gs.filter((g) => num(g.giftAmount) > 0).length;
+    const pledged = gs.filter((g) => num(g.pledgeAmount) > 0).length;
+    return {
+      value: RM0(giftSum(gs)),
+      label: "received",
+      sub: `${n} of ${gs.length} invite${gs.length === 1 ? "" : "s"} gave${pledged ? ` · ${pledged} pledged` : ""}`,
+      pct: gs.length ? n / gs.length : 0,
+    };
+  };
   const methods = ["cash", "bank transfer", "e-wallet", "cheque", "other"];
 </script>
 
@@ -189,7 +201,7 @@
   {:else if shown.length === 0}
     <Card><span class="text-sm" style="color:{C.muted}">Nobody matches that search or filter.</span></Card>
   {:else if view === "tree"}
-    <FamilyTree pool={shown} {side} {narrowing} resetKey={[q, show, sideF].join("|")} card={entry} {summary} {leafRight} {leafDot} />
+    <FamilyTree pool={shown} {side} {narrowing} resetKey={[q, show, sideF].join("|")} card={entry} {summary} {leafRight} {leafDot} {hero} />
   {:else}
     <div style="border:1px solid {C.line};border-radius:16px;background:{C.card};padding:4px 8px">
       {#each shown as g (g.id)}
@@ -199,7 +211,7 @@
           <span class="text-xs flex-shrink-0" style="color:{num(g.giftAmount) > 0 ? C.gold : C.muted}">{leafRight(g)}</span>
           <span class="wb-caret" class:open={openList === g.id} style="color:{C.muted}">›</span>
         </button>
-        {#if openList === g.id}<div class="py-2">{@render entry(g)}</div>{/if}
+        {#if openList === g.id}<div class="py-2" transition:reveal={{ duration: 240 }}>{@render entry(g)}</div>{/if}
       {/each}
     </div>
   {/if}

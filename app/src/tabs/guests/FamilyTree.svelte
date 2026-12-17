@@ -5,12 +5,25 @@
   import { C } from "../../stores/theme.svelte.js";
   import { branchStats, buildGroupTree, collectGuests } from "../../lib/stats.js";
   import Branch from "./Branch.svelte";
+  import SectionTile from "../../components/SectionTile.svelte";
 
   // summary/leafRight/leafDot let other pages (Gifts) reuse the same tree with
   // their own numbers; defaults are the guest-list ones
   // resetKey: changes when the search or filters change (not when a guest is
   // added, removed or drops out of a filter, which shouldn't fold the tree)
-  let { pool, side, narrowing = false, resetKey = "", card, summary = null, leafRight = null, leafDot = null } = $props();
+  // hero(gs): the big numbers on a closed side tile, {value, label, sub, pct}
+  let { pool, side, narrowing = false, resetKey = "", card, summary = null, leafRight = null, leafDot = null, hero = null } = $props();
+
+  const guestHero = (gs) => {
+    const st = branchStats(gs);
+    const replied = gs.filter((g) => g.rsvp === "yes" || g.rsvp === "no").length;
+    return {
+      value: `${st.pax}`,
+      label: "pax invited",
+      sub: `${st.invites} invite${st.invites === 1 ? "" : "s"} · ${replied} replied · ${st.attending} attending`,
+      pct: st.invites ? replied / st.invites : 0,
+    };
+  };
 
   let expanded = $state({}); // path → true/false (explicit choice beats the default)
   let openId = $state(null); // guest whose card is open
@@ -35,25 +48,24 @@
     {@const st = branchStats(sideGuests)}
     {@const tone = s === "bride" ? C.gold : C.green}
     {@const toneSoft = s === "bride" ? C.goldSoft : C.greenSoft}
-    {@const sideOpen = isOpen(s, true)}
-    <section style="border:1px solid {C.line};border-radius:16px;background:{C.card};overflow:hidden">
-      <button
-        class="w-full flex items-center gap-2 text-left"
-        onclick={() => toggle(s, true)}
-        aria-expanded={sideOpen}
-        style="padding:12px 14px;background:{toneSoft};border:0;cursor:pointer;color:{tone}"
-      >
-        <span class="font-semibold flex-1">{s === "bride" ? "🌸 Bride's side" : "🤵 Groom's side"}</span>
-        <span class="text-xs" style="color:{C.muted}">{summary ? summary(sideGuests, true) : `${st.invites} invite${st.invites === 1 ? "" : "s"} · ${st.pax} pax`}</span>
-        <span class="wb-caret" class:open={sideOpen} style="color:{tone}">›</span>
-      </button>
-      {#if sideOpen}
-        <div style="padding:4px 8px 8px">
-          {#each Object.entries(tree.children).sort((a, b) => (a[0] === "Ungrouped") - (b[0] === "Ungrouped") || a[0].localeCompare(b[0])) as [name, node] (name)}
-            <Branch {name} {node} path={`${s}:${name}`} depth={0} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} {summary} {leafRight} {leafDot} />
-          {/each}
-        </div>
-      {/if}
-    </section>
+    {@const sideOpen = isOpen(s, narrowing || !!side)}
+    {@const h = (hero || guestHero)(sideGuests)}
+    <SectionTile
+      open={sideOpen}
+      onToggle={() => toggle(s, narrowing || !!side)}
+      icon={s === "bride" ? "🌸" : "🤵"}
+      title={s === "bride" ? "Bride's side" : "Groom's side"}
+      {tone}
+      {toneSoft}
+      value={h.value}
+      label={h.label}
+      sub={h.sub}
+      pct={h.pct}
+      compact={summary ? summary(sideGuests, true) : `${st.invites} invite${st.invites === 1 ? "" : "s"} · ${st.pax} pax`}
+    >
+      {#each Object.entries(tree.children).sort((a, b) => (a[0] === "Ungrouped") - (b[0] === "Ungrouped") || a[0].localeCompare(b[0])) as [name, node] (name)}
+        <Branch {name} {node} path={`${s}:${name}`} depth={0} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} {summary} {leafRight} {leafDot} />
+      {/each}
+    </SectionTile>
   {/each}
 </div>

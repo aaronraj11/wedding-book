@@ -3,6 +3,7 @@
   import GuestLeaf from "./GuestLeaf.svelte";
   import { C } from "../../stores/theme.svelte.js";
   import { branchStats, collectGuests } from "../../lib/stats.js";
+  import { reveal } from "../../lib/motion.js";
 
   let { name, node, path, depth, isOpen, toggle, narrowing, openId, openGuest, card, summary = null, leafRight = null, leafDot = null } = $props();
 
@@ -38,7 +39,7 @@
     <span class="wb-caret" class:open style="color:{C.muted}">›</span>
   </button>
   {#if open}
-    <div class="pb-1">
+    <div class="pb-1" transition:reveal={{ duration: 240 }}>
       {#each subBranches as [n, child] (n)}
         <Branch name={n} node={child} path={`${path}/${n}`} depth={depth + 1} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} {summary} {leafRight} {leafDot} />
       {/each}

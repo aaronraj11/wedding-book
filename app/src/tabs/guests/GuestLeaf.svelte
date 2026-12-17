@@ -3,6 +3,7 @@
   import { num } from "../../lib/utils.js";
   import { membersOf } from "../../lib/guests.js";
   import { rsvpDotInfo } from "../../lib/stats.js";
+  import { reveal } from "../../lib/motion.js";
 
   let { g, open = false, onToggle, card, indent = 0, leafRight = null, leafDot = null } = $props();
 
@@ -32,6 +33,6 @@
     <span class="wb-caret" class:open style="color:{C.muted}">›</span>
   </button>
   {#if open}
-    <div class="py-2">{@render card(g)}</div>
+    <div class="py-2" transition:reveal={{ duration: 240 }}>{@render card(g)}</div>
   {/if}
 </div>

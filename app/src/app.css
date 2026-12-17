@@ -345,3 +345,49 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
   opacity: 0.16;
 }
 .dark .wb-petals, [data-theme="dark"] .wb-petals { opacity: 0.11; }
+
+/* ---- SectionTile: big when closed, slim header when open ---- */
+.wb-tile { border: 1px solid; border-radius: 18px; overflow: hidden; }
+.wb-tile-head {
+  display: block; width: 100%; text-align: left; border: 0; cursor: pointer;
+  padding: 20px 18px 18px;
+  transition: padding 0.32s cubic-bezier(.2,.8,.2,1), transform 0.15s;
+}
+.wb-tile-head:active { transform: scale(0.985); }
+.wb-tile.open .wb-tile-head { padding: 12px 14px; }
+.wb-tile-top { display: flex; align-items: center; gap: 10px; }
+.wb-tile-icon {
+  font-size: 34px; line-height: 1; flex-shrink: 0;
+  transition: font-size 0.32s cubic-bezier(.2,.8,.2,1);
+}
+.wb-tile.open .wb-tile-icon { font-size: 20px; }
+.wb-tile-title {
+  flex: 1; min-width: 0; font-weight: 600; font-size: 22px; line-height: 1.15;
+  transition: font-size 0.32s cubic-bezier(.2,.8,.2,1);
+}
+.wb-tile.open .wb-tile-title { font-size: 16px; }
+.wb-tile-compact {
+  font-size: 12px; text-align: right; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  transition: max-width 0.32s, opacity 0.25s 0.08s;
+}
+.wb-tile.open .wb-tile-compact { max-width: 60%; opacity: 1; text-overflow: ellipsis; }
+/* the stats block folds away smoothly (0fr ↔ 1fr animates real height) */
+.wb-tile-body {
+  display: grid; grid-template-rows: 1fr; opacity: 1;
+  transition: grid-template-rows 0.32s cubic-bezier(.2,.8,.2,1), opacity 0.2s;
+}
+.wb-tile.open .wb-tile-body { grid-template-rows: 0fr; opacity: 0; }
+.wb-tile-inner { min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+/* spacing lives on the first child, so the folded row really reaches 0 */
+.wb-tile-inner > :first-child { margin-top: 14px; }
+.wb-tile-value { font-size: clamp(28px, 8vw, 36px); font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.wb-tile-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 4px; }
+.wb-tile-sub { font-size: 13px; margin-top: 8px; }
+.wb-tile-bar { display: flex; height: 6px; border-radius: 6px; overflow: hidden; margin-top: 12px; }
+.wb-tile-bar > span { display: block; height: 100%; border-radius: 6px; transform-origin: left; animation: wb-grow 0.9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes wb-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wb-tile-content { padding: 4px 8px 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .wb-tile-bar > span { animation: none; }
+  .wb-tile-head:active { transform: none; }
+}
