@@ -1,4 +1,5 @@
 <script>
+  import { reveal } from "../lib/motion.js";
   // People & access (owners): add people by invite link, set what each can open,
   // resend invites, reset PINs, remove people. One card per person so it works
   // the same on a phone as on a laptop.
@@ -167,6 +168,7 @@
   </div>
 
   {#if adding}
+  <div transition:reveal>
     <Card style="border:1px dashed {C.gold}">
       <div class="wb-serif mb-3" style="font-size:20px;font-weight:600">Add a person</div>
       <div class="grid grid-cols-1 gap-3" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
@@ -197,6 +199,7 @@
         <Btn kind="ghost" onclick={() => ((adding = false), (err = ""))}>Cancel</Btn>
       </div>
     </Card>
+  </div>
   {/if}
 
   {#if err}<div class="text-sm" role="alert" style="color:{C.red}">{err}</div>{/if}

@@ -1,6 +1,8 @@
 <script>
   // to-do / timeline checklist (couple only) — port of legacy Todos
   import { C } from "../stores/theme.svelte.js";
+  import { reveal } from "../lib/motion.js";
+  import { flip } from "svelte/animate";
   import { wd, up } from "../stores/wedding.svelte.js";
   import { uid, RM, pushTrash } from "../lib/utils.js";
   import Btn from "../components/Btn.svelte";
@@ -67,6 +69,7 @@
   </div>
 
   {#if !readonly && adding}
+  <div transition:reveal>
   <Card>
     <div class="mb-3 wb-serif flex items-center gap-2" style="font-size:20px;font-weight:600">
       <span class="flex-1">Add a task</span>
@@ -87,6 +90,7 @@
       </div>
     </div>
   </Card>
+  </div>
   {/if}
 
   <fieldset class="wb-fs" disabled={readonly}>
@@ -101,7 +105,7 @@
       <div class="grid grid-cols-1 gap-2">
         {#each shown as t (t.id)}
           {@const overdue = isOverdue(t)}
-          <div class="flex flex-wrap items-center gap-2 p-2" style="background:{t.done ? C.greenSoft : C.soft};border:1px solid {overdue ? C.red : C.line};border-radius:8px">
+          <div class="flex flex-wrap items-center gap-2 p-2" transition:reveal={{ duration: 240 }} animate:flip={{ duration: 260 }} style="transition:background-color .25s;background:{t.done ? C.greenSoft : C.soft};border:1px solid {overdue ? C.red : C.line};border-radius:8px">
             <input
               type="checkbox"
               checked={!!t.done}

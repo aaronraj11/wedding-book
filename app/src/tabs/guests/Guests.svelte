@@ -1,4 +1,5 @@
 <script>
+  import { reveal } from "../../lib/motion.js";
   // guests & rsvp tab — port of legacy Guests
   import { C } from "../../stores/theme.svelte.js";
   import { wd, up } from "../../stores/wedding.svelte.js";
@@ -449,6 +450,7 @@
       <span>⚠️</span><span class="flex-1 font-semibold">{clashCount} duplicate name{clashCount === 1 ? "" : "s"} to check</span><span>{showClashes ? "Hide" : "Review"}</span>
     </button>
     {#if showClashes}
+    <div transition:reveal>
     <Card style="border-color:{C.gold}">
       <div class="wb-serif" style="font-size:18px;font-weight:600">⚠️ Duplicate name check</div>
       {#if clashes.inviteDupes.length > 0}
@@ -474,10 +476,12 @@
         </p>
       {/if}
     </Card>
+    </div>
     {/if}
   {/if}
 
   {#if !readonly && adding}
+  <div transition:reveal>
   <Card>
     <div class="mb-3 wb-serif flex items-center gap-2 flex-wrap" style="font-size:20px;font-weight:600">
       <span class="flex-1">Add a guest</span>
@@ -547,14 +551,15 @@
       Once this family RSVPs, you (or they, via the RSVP link) tick exactly who's coming, name by name.
     </p>
   </Card>
-
+  </div>
   {/if}
 
   {#if !readonly && showInvites}
-    <InvitePanel {pool} onClose={() => (showInvites = false)} />
+    <div transition:reveal><InvitePanel {pool} onClose={() => (showInvites = false)} /></div>
   {/if}
 
   {#if manageGroups}
+  <div transition:reveal>
     <Card>
       <div class="mb-2 wb-serif flex items-center gap-2" style="font-size:18px;font-weight:600">
         <span class="flex-1">🏷️ Groups in use</span>
@@ -649,6 +654,7 @@
         everything else (RSVP, members, gifts); only their group label changes.
       </p>
     </Card>
+  </div>
   {/if}
 
   {#if shown.length === 0}

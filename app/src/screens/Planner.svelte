@@ -5,6 +5,7 @@
   import Petals from "../components/Petals.svelte";
   import PageFooter from "../components/PageFooter.svelte";
   import { weddingDate } from "../lib/events.js";
+  import { rise } from "../lib/motion.js";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { wd, startWedding, stopWedding, up } from "../stores/wedding.svelte.js";
   import { pd, startPeople } from "../stores/people.svelte.js";
@@ -158,6 +159,8 @@
     {/if}
 
     <div class="max-w-5xl mx-auto px-3 sm:px-4 {view === 'home' ? 'pt-4 sm:pt-8' : 'pt-4'}">
+      {#key view}
+      <div in:rise={{ y: 8, duration: 280 }}>
       {#if view === "home"}
         <!-- header: invitation card -->
         <div class="text-center px-4 py-5 sm:px-6 sm:py-7 relative overflow-hidden" style="background:{C.card};border:1px solid {C.line};border-radius:16px;isolation:isolate">
@@ -206,12 +209,13 @@
           <div class="text-sm" style="color:{C.muted}">You don't have access to anything yet. Ask one of the couple to set it up in People &amp; access.</div>
         {/if}
         <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))">
-          {#each areas as a (a.key)}
+          {#each areas as a, i (a.key)}
             {@const edit = canEdit(me, a.key)}
             {@const st = tileStat[a.key] || ["", ""]}
             <button
               type="button"
               onclick={() => go(a.key)}
+              in:rise|global={{ delay: 60 + i * 45 }}
               class="text-left flex flex-col gap-1"
               style="padding:clamp(12px,3.5vw,16px);border-radius:16px;border:1px solid {C.line};background:{C.card};color:{C.ink};cursor:pointer;min-width:0"
             >
@@ -260,6 +264,8 @@
       {:else if view === "people"}
         <People {me} {wedding} readonly={ro("people")} />
       {/if}
+      </div>
+      {/key}
       <PageFooter couple={wd.data.settings.couple} date={weddingDate(wd.data)} />
     </div>
   </div>

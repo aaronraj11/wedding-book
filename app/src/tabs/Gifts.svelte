@@ -166,6 +166,7 @@
   </div>
 
   {#if !readonly && adding}
+  <div transition:reveal>
     <Card>
       <div class="mb-3 wb-serif flex items-center gap-2" style="font-size:20px;font-weight:600">
         <span class="flex-1">Gift from someone not on the list</span>
@@ -194,6 +195,7 @@
         <div><Btn kind="gold" onclick={addExtra}>Add gift</Btn></div>
       </div>
     </Card>
+  </div>
   {/if}
 
   {#if pool.length === 0}

@@ -311,6 +311,7 @@
   {/if}
 
   {#if !readonly && adding}
+  <div transition:reveal>
   <Card>
     <div class="mb-3 wb-serif flex items-center gap-2" style="font-size:20px;font-weight:600">
       <span class="flex-1">Add a vendor / expense</span>
@@ -400,6 +401,7 @@
       this vendor — bride, groom, or anyone else.
     </p>
   </Card>
+  </div>
   {/if}
 
   {#if visible.length === 0}

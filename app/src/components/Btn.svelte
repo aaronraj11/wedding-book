@@ -16,7 +16,7 @@
   {onclick}
   {disabled}
   class="wb-btn {small ? 'wb-btn-small' : ''}"
-  style="border-radius:8px;padding:{small ? '5px 10px' : '9px 16px'};font-size:{small ? 12 : 14}px;font-weight:600;cursor:{disabled ? 'not-allowed' : 'pointer'};opacity:{disabled ? 0.5 : 1};border:1px solid transparent;transition:opacity .15s;{kinds[kind]}"
+  style="border-radius:8px;padding:{small ? '5px 10px' : '9px 16px'};font-size:{small ? 12 : 14}px;font-weight:600;cursor:{disabled ? 'not-allowed' : 'pointer'};opacity:{disabled ? 0.5 : 1};border:1px solid transparent;{kinds[kind]}"
 >
   {@render children?.()}
 </button>

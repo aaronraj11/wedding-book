@@ -1,4 +1,5 @@
 <script>
+  import { rise } from "../lib/motion.js";
   // guest check-in kiosk (?p=checkin) — port of legacy GuestCheckIn
   import Petals from "../components/Petals.svelte";
   import SideDecor from "../components/SideDecor.svelte";
@@ -28,6 +29,8 @@
   let amount = $state("");
   let busy = $state(false);
   let done = $state(false);
+  // which screen the kiosk is on, so each change of step animates
+  const step = $derived(!data ? "load" : done ? "done" : !sel ? "find" : "form");
   let err = $state("");
 
   $effect(() => {
@@ -190,6 +193,8 @@
       <div class="wb-serif" style="font-size:22px;font-weight:600;margin-top:16px;color:{C.ink}">Guest check-in</div>
     </div>
 
+    {#key step}
+    <div in:rise={{ y: 12, duration: 340 }}>
     {#if !data}
       <Card style="{cardStyle};border-top:3px solid {C.gold}">
         <span style="color:{C.muted}">Loading the guest book…</span>
@@ -197,7 +202,7 @@
     {:else if done}
       <Card style="{cardStyle};border-top:3px solid {C.gold}">
         <div class="text-center">
-          <div style="font-size:44px;line-height:1">🎉</div>
+          <div class="wb-bounce" style="font-size:44px;line-height:1">🎉</div>
           <div class="wb-serif" style="font-size:26px;font-weight:700;margin-top:10px">You're checked in!</div>
         </div>
         <p class="text-sm mt-2 text-center" style="color:{C.muted}">
@@ -379,6 +384,8 @@
         </div>
       </Card>
     {/if}
+    </div>
+    {/key}
 
     {#if !locked}
       <p class="text-xs text-center mt-4">

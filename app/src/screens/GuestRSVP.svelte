@@ -1,4 +1,5 @@
 <script>
+  import { rise } from "../lib/motion.js";
   // guest rsvp by link (?p=rsvp) — port of legacy GuestRSVP
   import Petals from "../components/Petals.svelte";
   import SideDecor from "../components/SideDecor.svelte";
@@ -28,6 +29,8 @@
   let vegCount = $state(""); // for invites without named members
   let busy = $state(false);
   let done = $state(false);
+  // which screen the kiosk is on, so each change of step animates
+  const step = $derived(!data ? "load" : done ? "done" : !sel ? "find" : "form");
   let err = $state("");
 
   $effect(() => {
@@ -188,6 +191,8 @@
       <div class="wb-serif" style="font-size:22px;font-weight:600;margin-top:16px;color:{C.ink}">Will you join us?</div>
     </div>
 
+    {#key step}
+    <div in:rise={{ y: 12, duration: 340 }}>
     {#if !data}
       <Card style="{cardStyle};border-top:3px solid {C.gold}">
         <span style="color:{C.muted}">Loading…</span>
@@ -195,7 +200,7 @@
     {:else if done}
       <Card style="{cardStyle};border-top:3px solid {C.gold}">
         <div class="text-center">
-          <div style="font-size:44px;line-height:1">{coming === "yes" ? "🥂" : "💛"}</div>
+          <div class="wb-bounce" style="font-size:44px;line-height:1">{coming === "yes" ? "🥂" : "💛"}</div>
           <div class="wb-serif" style="font-size:26px;font-weight:700;margin-top:10px">
             {coming === "yes" ? "Wonderful — see you there!" : "We'll miss you"}
           </div>
@@ -346,6 +351,8 @@
         </div>
       </Card>
     {/if}
+    </div>
+    {/key}
 
     {#if !locked}
       <p class="text-xs text-center mt-4">

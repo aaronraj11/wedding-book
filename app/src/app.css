@@ -173,13 +173,13 @@ fieldset.wb-fs:disabled textarea {
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(20, 16, 12, 0.45);
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: wb-fade 0.15s ease-out;
 }
+.wb-sheet-backdrop { position: absolute; inset: 0; background: rgba(20, 16, 12, 0.45); }
 .wb-sheet {
+  position: relative;
   width: 100%;
   max-height: 85vh;
   display: flex;
@@ -188,7 +188,6 @@ fieldset.wb-fs:disabled textarea {
   border-bottom: 0;
   border-radius: 20px 20px 0 0;
   padding-bottom: env(safe-area-inset-bottom);
-  animation: wb-up 0.2s ease-out;
 }
 .wb-sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .wb-sheet-grip { width: 40px; height: 4px; border-radius: 4px; margin: 8px auto 4px; }
@@ -390,4 +389,22 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .wb-tile-bar > span { animation: none; }
   .wb-tile-head:active { transform: none; }
+}
+
+/* ---- small motion: press feedback, colour changes, celebrations ---- */
+.wb-btn, .wb-gact, .wb-chip, .wb-seg > button, .wb-rsvp > button, .wb-optlist > button {
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s, opacity 0.15s, transform 0.12s;
+}
+.wb-btn:active:not(:disabled), .wb-gact:active:not(:disabled), .wb-chip:active,
+.wb-seg > button:active, .wb-rsvp > button:active:not(:disabled) { transform: scale(0.96); }
+.wb-fs:disabled .wb-gact:active, .wb-fs:disabled .wb-rsvp > button:active { transform: none; }
+.wb-bounce { display: inline-block; animation: wb-bounce 0.7s cubic-bezier(.2,1.4,.4,1) both; }
+@keyframes wb-bounce {
+  0% { transform: scale(0.3) rotate(-12deg); opacity: 0; }
+  60% { transform: scale(1.15) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wb-bounce { animation: none; }
+  .wb-btn:active, .wb-gact:active, .wb-chip:active, .wb-seg > button:active, .wb-rsvp > button:active { transform: none; }
 }
