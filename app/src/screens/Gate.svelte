@@ -1,5 +1,6 @@
 <script>
   // open/create a wedding by code — port of legacy WeddingGate
+  import SideDecor from "../components/SideDecor.svelte";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { storage } from "../lib/storage.js";
   import { META_KEY, DATA_KEY, EMPTY, defaultEvents } from "../lib/constants.js";
@@ -68,6 +69,7 @@
 </script>
 
 <div class="min-h-screen flex items-center justify-center px-4 py-10" style="background:{C.ivory};color:{C.ink}">
+  <SideDecor />
   <div class="w-full max-w-md">
     <div class="flex justify-end mb-2">
       <Btn kind="ghost" small onclick={toggleTheme}>{theme.mode === "dark" ? "☀️ Light" : "🌙 Dark"}</Btn>

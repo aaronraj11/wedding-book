@@ -1,6 +1,7 @@
 <script>
   // opened from an invite or PIN-reset link (?w=<code>&join=<token>):
   // welcome -> choose PIN -> confirm -> signed in. The link works once.
+  import SideDecor from "../components/SideDecor.svelte";
   import { C } from "../stores/theme.svelte.js";
   import { pd, startPeople, changePeople } from "../stores/people.svelte.js";
   import { AREAS, levelOf, roleLabel, makePin, sha256, inviteExpired } from "../lib/access.js";
@@ -70,6 +71,7 @@
 </script>
 
 <div class="min-h-screen flex justify-center px-4 py-10" style="background:{C.ivory};color:{C.ink}">
+  <SideDecor />
   <div class="w-full flex flex-col items-center gap-4 text-center" style="max-width:440px">
     <div class="text-xs uppercase tracking-widest font-semibold" style="color:{C.gold}">Wedding Book</div>
     {#if checking}

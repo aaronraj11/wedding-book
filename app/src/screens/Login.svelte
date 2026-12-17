@@ -2,6 +2,7 @@
   // sign-in: "Who's planning today?" -> tap your name -> PIN.
   // Also: first-owner setup for a wedding with nobody in it yet, and the one-time
   // switch from an old role passcode to a 4-digit PIN for migrated people.
+  import SideDecor from "../components/SideDecor.svelte";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { pd, startPeople, changePeople, updatePerson } from "../stores/people.svelte.js";
   import { checkPin, makePin, needsNewPin, roleLabel, TEMPLATES, isPin } from "../lib/access.js";
@@ -141,6 +142,7 @@
 </script>
 
 <div class="min-h-screen flex justify-center px-4 py-8" style="background:{C.ivory};color:{C.ink}">
+  <SideDecor />
   <div class="w-full" style="max-width:880px">
     <div class="flex items-center justify-between gap-2 mb-6">
       <div class="min-w-0">
@@ -175,7 +177,7 @@
         <h1 class="wb-serif" style="margin:0;font-size:clamp(32px,8vw,48px);font-weight:600;line-height:1.1">Who's planning today?</h1>
         <p class="text-sm mt-2 mb-6" style="color:{C.muted}">Tap your name, then enter your PIN.</p>
       </div>
-      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
+      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,190px));justify-content:center">
         {#each active as p (p.id)}
           <button
             type="button"

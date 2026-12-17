@@ -13,6 +13,8 @@
   import Avatar from "../components/Avatar.svelte";
   import EventBar from "../tabs/EventBar.svelte";
   import SideDecor from "../components/SideDecor.svelte";
+  import Sprig from "../components/Sprig.svelte";
+  import Flourish from "../components/Flourish.svelte";
   import Overview from "../tabs/Overview.svelte";
   import Guests from "../tabs/guests/Guests.svelte";
   import Catering from "../tabs/Catering.svelte";
@@ -154,7 +156,9 @@
     <div class="max-w-5xl mx-auto px-3 sm:px-4 {view === 'home' ? 'pt-4 sm:pt-8' : 'pt-4'}">
       {#if view === "home"}
         <!-- header: invitation card -->
-        <div class="text-center px-4 py-5 sm:px-6 sm:py-7" style="background:{C.card};border:1px solid {C.line};border-radius:16px">
+        <div class="text-center px-4 py-5 sm:px-6 sm:py-7 relative overflow-hidden" style="background:{C.card};border:1px solid {C.line};border-radius:16px;isolation:isolate">
+          <Sprig corner="bl" size={110} />
+          <Sprig corner="br" size={110} />
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2 min-w-0">
               <Avatar person={me} size={32} />
@@ -220,7 +224,8 @@
         </div>
 
         {#if canView(me, "guests") || canView(me, "budget") || canView(me, "gifts")}
-          <div class="mt-6">
+          <div class="mt-6"><Flourish /></div>
+          <div class="mt-4">
             <Overview
               {stats}
               {side}
