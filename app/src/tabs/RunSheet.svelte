@@ -195,7 +195,7 @@
   };
 </script>
 
-<div class="grid grid-cols-1 gap-4">
+<div class="grid grid-cols-1 gap-3">
   <!-- which event -->
   {#if events.length > 1}
     <div class="flex gap-2 wb-noscrollbar" style="overflow-x:auto;-webkit-overflow-scrolling:touch" role="tablist" aria-label="Event">
@@ -209,7 +209,7 @@
             evId = e.id;
             openId = null;
           }}
-          style="flex-shrink:0;padding:7px 14px;min-height:38px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid {on ? C.gold : C.line};background:{on ? C.goldSoft : C.card};color:{on ? C.ink : C.muted}"
+          style="flex-shrink:0;padding:5px 12px;min-height:34px;border-radius:999px;font-size:12.5px;font-weight:600;cursor:pointer;border:1px solid {on ? C.gold : C.line};background:{on ? C.goldSoft : C.card};color:{on ? C.ink : C.muted}"
         >
           {e.icon || "🎉"} {e.name}{countFor(e.id) ? ` · ${countFor(e.id)}` : ""}
         </button>
@@ -219,17 +219,17 @@
 
   <div class="flex items-center gap-2 flex-wrap">
     <div class="flex-1 min-w-0">
-      <div class="wb-serif truncate" style="font-size:22px;font-weight:600">{event ? `${event.icon || ""} ${event.name}` : "Run sheet"}</div>
+      {#if events.length <= 1}<div class="font-semibold text-sm truncate">{event ? `${event.icon || ""} ${event.name}` : "Run sheet"}</div>{/if}
       <div class="text-xs" style="color:{C.muted}">
         {event && event.date ? new Date(event.date + "T00:00").toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "No date set"}
         · {itemCount} {itemCount === 1 ? "item" : "items"}
       </div>
     </div>
     {#if itemCount}
-      <button class="wb-gact" aria-label="Print or save as PDF" onclick={printSheet} style="border-color:{C.line};color:{C.ink}">🖨️<span class="hidden sm:inline">Print</span></button>
+      <button class="wb-gact wb-gact-sm" aria-label="Print or save as PDF" onclick={printSheet} style="border-color:{C.line};color:{C.ink}">🖨️<span class="hidden sm:inline">Print</span></button>
     {/if}
     {#if !readonly}
-      <button class="wb-gact" aria-label="Import from spreadsheet" onclick={() => (importOpen = true)} style="border-color:{C.line};color:{C.ink}">📥<span class="hidden sm:inline">Import</span></button>
+      <button class="wb-gact wb-gact-sm" aria-label="Import from spreadsheet" onclick={() => (importOpen = true)} style="border-color:{C.line};color:{C.ink}">📥<span class="hidden sm:inline">Import</span></button>
     {/if}
   </div>
 
@@ -261,25 +261,25 @@
 
   {#each blocks as b, bi (b.id)}
     {@const bad = outOfOrder(b)}
-    <Card style="padding:12px 12px 8px">
+    <Card style="padding:10px 10px 4px">
       {#if readonly}
-        <div class="wb-serif" style="font-size:20px;font-weight:600;line-height:1.2">{b.name || "Programme"}</div>
+        <div class="wb-serif wb-rsblock">{b.name || "Programme"}</div>
       {:else}
         <input
-          class="wb-serif w-full"
+          class="wb-serif wb-rsblock w-full"
           value={b.name}
           oninput={(e) => patchBlock(b.id, { name: e.target.value })}
           placeholder="Block name"
           aria-label="Block name"
-          style="font-size:20px;font-weight:600;border:0;border-bottom:1px dashed {C.line};background:transparent;color:{C.ink};outline:none;padding:2px 0"
+          style="border:0;border-bottom:1px dashed {C.line};background:transparent;color:{C.ink};outline:none;padding:1px 0"
         />
       {/if}
-      <div class="flex items-center gap-2 mt-1 mb-2">
+      <div class="flex items-center gap-1.5 mt-1 mb-1">
         <div class="text-xs flex-1 min-w-0" style="color:{C.muted}">{b.items.length} {b.items.length === 1 ? "item" : "items"}{span(b) ? ` · ${span(b)}` : ""}</div>
         {#if !readonly}
-          <button class="wb-gact" aria-label="Move block up" disabled={bi === 0} onclick={() => moveBlock(b.id, -1)} style="border-color:{C.line};color:{C.muted};opacity:{bi === 0 ? 0.4 : 1}">↑</button>
-          <button class="wb-gact" aria-label="Move block down" disabled={bi === blocks.length - 1} onclick={() => moveBlock(b.id, 1)} style="border-color:{C.line};color:{C.muted};opacity:{bi === blocks.length - 1 ? 0.4 : 1}">↓</button>
-          <button class="wb-gact" aria-label="Delete block {b.name}" onclick={() => removeBlock(b.id)} style="border-color:{confirmDel === b.id ? C.red : C.line};color:{C.red}">
+          <button class="wb-gact wb-gact-sm" aria-label="Move block up" disabled={bi === 0} onclick={() => moveBlock(b.id, -1)} style="border-color:{C.line};color:{C.muted};opacity:{bi === 0 ? 0.4 : 1}">↑</button>
+          <button class="wb-gact wb-gact-sm" aria-label="Move block down" disabled={bi === blocks.length - 1} onclick={() => moveBlock(b.id, 1)} style="border-color:{C.line};color:{C.muted};opacity:{bi === blocks.length - 1 ? 0.4 : 1}">↓</button>
+          <button class="wb-gact wb-gact-sm" aria-label="Delete block {b.name}" onclick={() => removeBlock(b.id)} style="border-color:{confirmDel === b.id ? C.red : C.line};color:{C.red}">
             🗑{#if confirmDel === b.id}<span>Delete {b.items.length} items?</span>{/if}
           </button>
         {/if}
@@ -307,7 +307,7 @@
               <span class="flex-1 min-w-0">
                 <span class="wb-rstitle" style="text-decoration:{it.done ? 'line-through' : 'none'};color:{it.done ? C.muted : C.ink}">{it.title || "Untitled"}</span>
                 {#if it.location || it.pic || isNow || bad.has(it.id) || (readonly && it.done)}
-                  <span class="block text-xs mt-0.5" style="color:{C.muted};overflow-wrap:anywhere">
+                  <span class="wb-rssub" style="color:{C.muted}">
                     {#if isNow}<b style="color:{C.green}">● Now </b>{/if}
                     {#if bad.has(it.id)}<b style="color:{C.red}">⚠ Earlier than the item above </b>{/if}
                     {#if readonly && it.done}<b style="color:{C.green}">✓ Done </b>{/if}
@@ -315,7 +315,7 @@
                   </span>
                 {/if}
               </span>
-              {#if it.notes}<span class="text-xs flex-shrink-0" style="color:{C.muted}" aria-label="Has remarks">📝</span>{/if}
+              {#if it.notes}<span class="wb-rsnote" aria-label="Has remarks">📝</span>{/if}
               <span class="wb-caret" class:open style="color:{C.muted}">›</span>
             </button>
           </div>

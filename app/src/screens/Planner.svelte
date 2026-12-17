@@ -18,8 +18,8 @@
   import Avatar from "../components/Avatar.svelte";
   import EventBar from "../tabs/EventBar.svelte";
   import SideDecor from "../components/SideDecor.svelte";
-  import Sprig from "../components/Sprig.svelte";
   import Flourish from "../components/Flourish.svelte";
+  import Sprig from "../components/Sprig.svelte";
   import Overview from "../tabs/Overview.svelte";
   import Guests from "../tabs/guests/Guests.svelte";
   import Catering from "../tabs/Catering.svelte";
@@ -32,6 +32,7 @@
   import DayOf from "../tabs/DayOf.svelte";
   import DataPanel from "../tabs/DataPanel.svelte";
   import People from "../tabs/People.svelte";
+  import Settings from "../tabs/Settings.svelte";
 
   let { session, onLogout, wedding } = $props();
 
@@ -51,11 +52,41 @@
   const side = $derived(me ? sideOf(me) : null);
   const owner = $derived(me ? isOwner(me) : false);
   const areas = $derived(me ? AREAS.filter((a) => canView(me, a.key)) : []);
+  // phones get a bottom tab bar (Home, Overview, Run sheet, Settings), with
+  // people & data moved under Settings; computers keep the full home screen
+  const phoneMq = window.matchMedia("(max-width: 767px)");
+  let isPhone = $state(phoneMq.matches);
+  $effect(() => {
+    const on = (e) => (isPhone = e.matches);
+    phoneMq.addEventListener("change", on);
+    return () => phoneMq.removeEventListener("change", on);
+  });
+  const MENU_KEYS = ["people", "data"];
+  const tileAreas = $derived(isPhone ? areas.filter((a) => !MENU_KEYS.includes(a.key)) : areas);
+  const menuAreas = $derived(areas.filter((a) => MENU_KEYS.includes(a.key)));
+  const showOverview = $derived(!!me && (canView(me, "guests") || canView(me, "budget") || canView(me, "gifts")));
+
+  // bottom tab bar
+  const tabs = $derived(
+    [
+      { key: "home", icon: "🏠", label: "Home" },
+      showOverview && { key: "overview", icon: "📊", label: "Overview" },
+      me && canView(me, "runsheet") && { key: "runsheet", icon: "📋", label: "Run sheet" },
+      { key: "settings", icon: "⚙️", label: "Settings" },
+    ].filter(Boolean)
+  );
+  const PAGES = ["home", "overview", "settings"];
+  const activeTab = $derived(
+    view === "overview" || view === "runsheet" ? view : view === "settings" || MENU_KEYS.includes(view) ? "settings" : "home"
+  );
 
   let view = $state("home");
   // access taken away while looking at an area: go home
   $effect(() => {
-    if (view !== "home" && me && !canView(me, view)) view = "home";
+    if (!PAGES.includes(view) && me && !canView(me, view)) view = "home";
+    if (view === "overview" && !showOverview) view = "home";
+    // phone-only pages: back to home when the window grows past phone size
+    if (!isPhone && (view === "overview" || view === "settings")) view = "home";
   });
   function go(k) {
     view = k;
@@ -124,7 +155,9 @@
     return [`${items.length} ${items.length === 1 ? "item" : "items"}`, sheets.length ? `across ${sheets.length} ${sheets.length === 1 ? "event" : "events"}` : "timings for each event"];
   }
 
-  const areaLabel = $derived(AREAS.find((a) => a.key === view)?.label || "");
+  // phones go back with the tab bar; only People/Data get a "← Settings"
+  const backTo = $derived(isPhone ? (MENU_KEYS.includes(view) ? "settings" : null) : "home");
+  const areaLabel = $derived(view === "overview" ? "Overview" : view === "settings" ? "Settings" : AREAS.find((a) => a.key === view)?.label || "");
   const ro = (k) => !canEdit(me, k);
 
   const saveText = $derived(
@@ -137,28 +170,30 @@
     Loading your wedding book…
   </div>
 {:else}
-  <div class="min-h-screen pb-16" style="background:{C.ivory};color:{C.ink};isolation:isolate">
+  <div class="min-h-screen {isPhone ? 'wb-hastabs' : 'pb-16'}" style="background:{C.ivory};color:{C.ink};isolation:isolate">
     <Petals />
     <SideDecor />
     {#if view !== "home"}
       <!-- area screens: slim sticky bar, then quick-switch chips -->
       <div class="sticky top-0 z-10" style="background:{C.ivory};border-bottom:1px solid {C.line}">
-        <div class="max-w-5xl mx-auto px-3 flex items-center gap-2" style="min-height:56px">
+        <div class="max-w-5xl mx-auto px-3 flex items-center gap-2" style="min-height:{isPhone ? 48 : 56}px">
+          {#if backTo}
           <button
             type="button"
-            onclick={() => go("home")}
-            aria-label="Back to home"
-            style="display:inline-flex;align-items:center;gap:6px;padding:8px 12px;min-height:44px;border-radius:10px;border:1px solid {C.line};background:{C.card};color:{C.ink};font-weight:600;font-size:14px;cursor:pointer"
+            onclick={() => go(backTo)}
+            aria-label="Back to {backTo}"
+            style="display:inline-flex;align-items:center;gap:6px;padding:{isPhone ? '6px 10px' : '8px 12px'};min-height:{isPhone ? 38 : 44}px;border-radius:10px;border:1px solid {C.line};background:{C.card};color:{C.ink};font-weight:600;font-size:14px;cursor:pointer"
           >
-            ← Home
+            ← {backTo === "settings" ? "Settings" : "Home"}
           </button>
-          <div class="wb-serif flex-1 min-w-0 truncate" style="font-size:22px;font-weight:600">{areaLabel}</div>
+          {/if}
+          <div class="wb-serif flex-1 min-w-0 truncate" style="font-size:clamp(19px,5vw,22px);font-weight:600">{areaLabel}</div>
           {#if levelOf(me, view) === "view"}<Pill tone="gold">View only</Pill>{/if}
           <span class="text-xs hidden sm:inline" style="color:{wd.saveState === 'error' ? C.red : C.muted};font-weight:{wd.saveState === 'error' ? 700 : 400}">{saveText}</span>
         </div>
-        {#if areas.length > 1}
+        {#if !isPhone && tileAreas.length > 1 && tileAreas.some((a) => a.key === view)}
           <nav class="max-w-5xl mx-auto px-3 pb-2 flex gap-2 wb-noscrollbar" style="overflow-x:auto;-webkit-overflow-scrolling:touch" aria-label="Areas">
-            {#each areas as a (a.key)}
+            {#each tileAreas as a (a.key)}
               <button
                 type="button"
                 onclick={() => go(a.key)}
@@ -192,10 +227,12 @@
                 <div class="text-xs truncate" style="color:{C.muted}">{roleLabel(me)}</div>
               </div>
             </div>
-            <div class="flex gap-2 flex-shrink-0">
-              <Btn kind="ghost" small onclick={toggleTheme}>{theme.mode === "dark" ? "☀️" : "🌙"}</Btn>
-              <Btn kind="ghost" small onclick={onLogout}>{session.admin ? "Exit" : "Switch person"}</Btn>
-            </div>
+            {#if !isPhone}
+              <div class="flex gap-2 flex-shrink-0">
+                <Btn kind="ghost" small onclick={toggleTheme}>{theme.mode === "dark" ? "☀️" : "🌙"}</Btn>
+                <Btn kind="ghost" small onclick={onLogout}>{session.admin ? "Exit" : "Switch person"}</Btn>
+              </div>
+            {/if}
           </div>
           <div class="text-xs uppercase tracking-widest mt-3 mb-1" style="color:{C.gold}">❦ &nbsp;The Wedding of&nbsp; ❦</div>
           <input
@@ -223,11 +260,11 @@
         <h1 class="wb-serif mt-6 mb-3" style="font-size:clamp(26px,7vw,34px);font-weight:600;line-height:1.15">
           {greeting}, {me.name}
         </h1>
-        {#if areas.length === 0}
+        {#if tileAreas.length === 0}
           <div class="text-sm" style="color:{C.muted}">You don't have access to anything yet. Ask one of the couple to set it up in People &amp; access.</div>
         {/if}
         <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))">
-          {#each areas as a, i (a.key)}
+          {#each tileAreas as a, i (a.key)}
             {@const edit = canEdit(me, a.key)}
             {@const st = tileStat[a.key] || ["", ""]}
             <button
@@ -249,7 +286,7 @@
           {/each}
         </div>
 
-        {#if canView(me, "guests") || canView(me, "budget") || canView(me, "gifts")}
+        {#if !isPhone && showOverview}
           <div class="mt-6"><Flourish /></div>
           <div class="mt-4">
             <Overview
@@ -263,6 +300,18 @@
             />
           </div>
         {/if}
+      {:else if view === "overview"}
+        <Overview
+          {stats}
+          {side}
+          showGuests={canView(me, "guests")}
+          showMoney={canView(me, "budget")}
+          showGifts={canView(me, "gifts")}
+          setTab={(k) => go(k === "guests" ? "guests" : k)}
+          canAddGuests={canEdit(me, "guests")}
+        />
+      {:else if view === "settings"}
+        <Settings {me} admin={!!session.admin} {wedding} {owner} menu={menuAreas} {go} {onLogout} />
       {:else if view === "guests"}
         <Guests {side} readonly={ro("guests")} showGifts={canView(me, "gifts")} />
       {:else if view === "catering"}
@@ -289,5 +338,18 @@
       <PageFooter couple={wd.data.settings.couple} date={weddingDate(wd.data)} />
       <DocViewer />
     </div>
+    {#if isPhone}
+    <nav class="wb-tabbar" aria-label="Main" style="background:{C.card};border-color:{C.line}">
+      <div class="wb-tabbar-in" style="grid-template-columns:repeat({tabs.length},minmax(0,1fr))">
+        {#each tabs as t (t.key)}
+          {@const on = activeTab === t.key}
+          <button type="button" onclick={() => go(t.key)} aria-current={on ? "page" : undefined} style="color:{on ? C.green : C.muted}">
+            <span class="wb-tabicon" style="background:{on ? C.greenSoft : 'transparent'}">{t.icon}</span>
+            <span class="wb-tablabel" style="font-weight:{on ? 700 : 500}">{t.label}</span>
+          </button>
+        {/each}
+      </div>
+    </nav>
+    {/if}
   </div>
 {/if}
