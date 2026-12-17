@@ -285,3 +285,44 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 .wb-caret.open { transform: rotate(90deg); }
 .wb-rsvpbar { display: flex; height: 3px; border-radius: 3px; overflow: hidden; margin-top: 5px; max-width: 160px; }
 .wb-rsvpbar > span { display: block; height: 100%; }
+
+/* gift entry: amount + method side by side, note full width on phones */
+.wb-giftrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.wb-giftrow .wb-giftnote { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .wb-giftrow { grid-template-columns: 140px 170px minmax(0, 1fr); }
+  .wb-giftrow .wb-giftnote { grid-column: auto; }
+}
+
+/* home header: event timeline */
+.wb-timeline { max-width: 460px; }
+/* event editor row: icon | name | ✕  /  date (+ add) */
+.wb-evrow {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-areas: "icon name x" "date date date" "add add add";
+  gap: 8px;
+}
+.wb-evicon { grid-area: icon; padding-left: 6px; padding-right: 6px; }
+.wb-evname { grid-area: name; min-width: 0; }
+.wb-evx { grid-area: x; }
+.wb-evdate { grid-area: date; min-width: 0; }
+.wb-evadd { grid-area: add; }
+.wb-evadd:empty { display: none; }
+
+/* wide screens: botanical vines in the empty margins (content is max 1024px) */
+.wb-decor { display: none; }
+@media (min-width: 1280px) {
+  .wb-decor {
+    display: block;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    width: min(220px, calc((100vw - 1024px) / 2 - 24px));
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.9;
+  }
+  .wb-decor-l { left: 12px; }
+  .wb-decor-r { right: 12px; }
+}

@@ -4,7 +4,7 @@
   import { C } from "../../stores/theme.svelte.js";
   import { branchStats, collectGuests } from "../../lib/stats.js";
 
-  let { name, node, path, depth, isOpen, toggle, narrowing, openId, openGuest, card } = $props();
+  let { name, node, path, depth, isOpen, toggle, narrowing, openId, openGuest, card, summary = null, leafRight = null, leafDot = null } = $props();
 
   const all = $derived(collectGuests(node));
   const st = $derived(branchStats(all));
@@ -26,22 +26,24 @@
     <span class="flex-1 min-w-0">
       <span class="block font-semibold" style="font-size:15px;overflow-wrap:anywhere">{name}</span>
       <span class="block text-xs" style="color:{C.muted}">
-        {st.invites} invite{st.invites === 1 ? "" : "s"} · {st.pax} pax{st.babies > 0 ? ` · ${st.babies} 👶` : ""}{yes ? ` · ${yes} attending` : ""}
+        {#if summary}{summary(all, false)}{:else}{st.invites} invite{st.invites === 1 ? "" : "s"} · {st.pax} pax{st.babies > 0 ? ` · ${st.babies} 👶` : ""}{yes ? ` · ${yes} attending` : ""}{/if}
       </span>
       <!-- reply progress: attending / declined / waiting -->
+      {#if !summary}
       <span class="wb-rsvpbar" style="background:{C.line}" aria-hidden="true">
         <span style="width:{(yes / st.invites) * 100}%;background:{C.green}"></span><span style="width:{(no / st.invites) * 100}%;background:{C.red}"></span>
       </span>
+      {/if}
     </span>
     <span class="wb-caret" class:open style="color:{C.muted}">›</span>
   </button>
   {#if open}
     <div class="pb-1">
       {#each subBranches as [n, child] (n)}
-        <Branch name={n} node={child} path={`${path}/${n}`} depth={depth + 1} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} />
+        <Branch name={n} node={child} path={`${path}/${n}`} depth={depth + 1} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} {summary} {leafRight} {leafDot} />
       {/each}
       {#each node.guests as g (g.id)}
-        <GuestLeaf {g} open={openId === g.id} onToggle={() => openGuest(g.id)} {card} indent={depth ? 12 : 0} />
+        <GuestLeaf {g} open={openId === g.id} onToggle={() => openGuest(g.id)} {card} indent={depth ? 12 : 0} {leafRight} {leafDot} />
       {/each}
     </div>
   {/if}

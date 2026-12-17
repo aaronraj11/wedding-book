@@ -6,7 +6,9 @@
   import { branchStats, buildGroupTree, collectGuests } from "../../lib/stats.js";
   import Branch from "./Branch.svelte";
 
-  let { pool, side, narrowing = false, card } = $props();
+  // summary/leafRight/leafDot let other pages (Gifts) reuse the same tree with
+  // their own numbers; defaults are the guest-list ones
+  let { pool, side, narrowing = false, card, summary = null, leafRight = null, leafDot = null } = $props();
 
   let expanded = $state({}); // path → true/false (explicit choice beats the default)
   let openId = $state(null); // guest whose card is open
@@ -40,13 +42,13 @@
         style="padding:12px 14px;background:{toneSoft};border:0;cursor:pointer;color:{tone}"
       >
         <span class="font-semibold flex-1">{s === "bride" ? "🌸 Bride's side" : "🤵 Groom's side"}</span>
-        <span class="text-xs" style="color:{C.muted}">{st.invites} invite{st.invites === 1 ? "" : "s"} · {st.pax} pax</span>
+        <span class="text-xs" style="color:{C.muted}">{summary ? summary(sideGuests, true) : `${st.invites} invite${st.invites === 1 ? "" : "s"} · ${st.pax} pax`}</span>
         <span class="wb-caret" class:open={sideOpen} style="color:{tone}">›</span>
       </button>
       {#if sideOpen}
         <div style="padding:4px 8px 8px">
           {#each Object.entries(tree.children).sort((a, b) => (a[0] === "Ungrouped") - (b[0] === "Ungrouped") || a[0].localeCompare(b[0])) as [name, node] (name)}
-            <Branch {name} {node} path={`${s}:${name}`} depth={0} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} />
+            <Branch {name} {node} path={`${s}:${name}`} depth={0} {isOpen} {toggle} {narrowing} {openId} {openGuest} {card} {summary} {leafRight} {leafDot} />
           {/each}
         </div>
       {/if}

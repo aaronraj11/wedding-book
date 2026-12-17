@@ -1,28 +1,54 @@
 <script>
-  // event add/edit strip — port of legacy EventBar
+  // "Your day" timeline inside the home header: every event with its date and
+  // countdown, plus one Edit button (owners) that opens a sheet to manage them.
+  // The first event is the main day: its date IS the wedding date
+  // (settings.date), so the two can never disagree.
   import { C } from "../stores/theme.svelte.js";
   import { wd, up } from "../stores/wedding.svelte.js";
   import { EVENT_ICONS } from "../lib/constants.js";
-  import { uid, eventDateLabel } from "../lib/utils.js";
+  import { uid } from "../lib/utils.js";
   import Btn from "../components/Btn.svelte";
-  import Card from "../components/Card.svelte";
+  import Sheet from "../components/Sheet.svelte";
 
   let { isCouple } = $props();
 
-  let manage = $state(false);
+  let open = $state(false);
   let newEv = $state({ name: "", date: "", icon: "📸" });
 
   const events = $derived(wd.data.events || []);
-  const patchEv = (id, p) => up({ events: events.map((e) => (e.id === id ? { ...e, ...p } : e)) });
+  const mainId = $derived(events[0] && events[0].id);
+  const dateOf = (e) => (e.id === mainId ? wd.data.settings.date || e.date || "" : e.date || "");
 
+  const today = () => new Date(new Date().toDateString());
+  const daysTo = (d) => (d ? Math.round((new Date(d) - today()) / 86400000) : null);
+  const fmt = (d) => new Date(d).toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const when = (d) => {
+    const n = daysTo(d);
+    if (n === null) return "";
+    return n > 1 ? `in ${n} days` : n === 1 ? "tomorrow" : n === 0 ? "today" : "done";
+  };
+  // dated events in date order, undated at the end
+  const ordered = $derived(
+    [...events].sort((a, b) => {
+      const da = dateOf(a), db = dateOf(b);
+      if (!da) return 1;
+      if (!db) return -1;
+      return da.localeCompare(db);
+    })
+  );
+
+  const patchEv = (id, p) => up({ events: events.map((e) => (e.id === id ? { ...e, ...p } : e)) });
+  function setDate(e, date) {
+    if (e.id === mainId) up({ settings: { ...wd.data.settings, date }, events: events.map((x) => (x.id === e.id ? { ...x, date } : x)) });
+    else patchEv(e.id, { date });
+  }
   function addEv() {
     if (!newEv.name.trim()) return;
     up({ events: [...events, { id: "ev-" + uid(), name: newEv.name.trim(), date: newEv.date, icon: newEv.icon }] });
     newEv = { name: "", date: "", icon: "🎉" };
   }
-
   function removeEv(id) {
-    if (events.length <= 1) return;
+    if (events.length <= 1 || id === mainId) return;
     up({
       events: events.filter((e) => e.id !== id),
       // untag the deleted event everywhere
@@ -33,58 +59,58 @@
   }
 </script>
 
-<div class="mt-4">
-  <div class="flex gap-2 flex-wrap items-center">
-    {#each events as e (e.id)}
-      <span class="text-xs font-semibold" style="background:{C.card};border:1px solid {C.line};border-radius:999px;padding:6px 12px">
-        {e.icon || "🎉"} {e.name}
-        <span style="color:{C.muted};font-weight:500"> · {eventDateLabel(e.date)}</span>
+<div class="wb-timeline mt-4 mx-auto text-left" style="border-top:1px solid {C.line}">
+  {#each ordered as e (e.id)}
+    {@const d = dateOf(e)}
+    {@const n = daysTo(d)}
+    <div class="flex items-center gap-3" style="padding:10px 2px;border-bottom:1px solid {C.line}">
+      <span style="font-size:20px;width:26px;text-align:center">{e.icon || "🎉"}</span>
+      <span class="flex-1 min-w-0">
+        <span class="block text-sm font-semibold" style="color:{C.ink};overflow-wrap:anywhere">{e.name}</span>
+        <span class="block text-xs" style="color:{C.muted}">{d ? fmt(d) : "Date not set"}</span>
       </span>
-    {/each}
-    {#if isCouple}
-      <Btn kind="ghost" small onclick={() => (manage = !manage)}>{manage ? "Done" : "＋ Manage events"}</Btn>
-    {/if}
-  </div>
-
-  {#if manage && isCouple}
-    <Card className="mt-3">
-      <div class="mb-2 wb-serif" style="font-size:18px;font-weight:600">Your events</div>
-      <div class="grid grid-cols-1 gap-2">
-        {#each events as e (e.id)}
-          <div class="flex flex-wrap items-center gap-2 p-2" style="background:{C.soft};border:1px solid {C.line};border-radius:8px">
-            <select class="wb-input" style="width:64px;padding:4px 6px" value={e.icon || "🎉"} onchange={(ev) => patchEv(e.id, { icon: ev.target.value })}>
-              {#each EVENT_ICONS as i (i)}
-                <option>{i}</option>
-              {/each}
-            </select>
-            <input class="wb-input" style="width:220px;padding:4px 8px" value={e.name} oninput={(ev) => patchEv(e.id, { name: ev.target.value })} />
-            <input class="wb-input" style="width:150px;padding:4px 8px" type="date" value={e.date || ""} onchange={(ev) => patchEv(e.id, { date: ev.target.value })} />
-            {#if events.length > 1}
-              <Btn kind="danger" small onclick={() => removeEv(e.id)}>✕</Btn>
-            {/if}
-          </div>
-        {/each}
-        <div class="flex flex-wrap items-center gap-2 p-2" style="border:1px dashed {C.line};border-radius:8px">
-          <select class="wb-input" style="width:64px;padding:4px 6px" bind:value={newEv.icon}>
-            {#each EVENT_ICONS as i (i)}
-              <option>{i}</option>
-            {/each}
-          </select>
-          <input
-            class="wb-input"
-            style="width:220px;padding:4px 8px"
-            placeholder="e.g. Pre-wedding photoshoot"
-            bind:value={newEv.name}
-            onkeydown={(e) => e.key === "Enter" && addEv()}
-          />
-          <input class="wb-input" style="width:150px;padding:4px 8px" type="date" bind:value={newEv.date} />
-          <Btn small onclick={addEv}>Add event</Btn>
-        </div>
-      </div>
-      <p class="text-xs mt-2" style="color:{C.muted}">
-        Guests are invited to all events unless you untag them on their card. Budget vendors and catering quotes can be
-        tagged to a specific event. Deleting an event removes its tags but keeps the guests and vendors.
-      </p>
-    </Card>
+      {#if d}
+        <span class="text-xs font-semibold flex-shrink-0" style="padding:3px 9px;border-radius:999px;background:{n !== null && n >= 0 ? C.goldSoft : C.neutral};color:{n !== null && n >= 0 ? C.gold : C.muted}">{when(d)}</span>
+      {:else if isCouple}
+        <button class="text-xs font-semibold flex-shrink-0" style="background:none;border:0;color:{C.green};cursor:pointer;text-decoration:underline" onclick={() => (open = true)}>Set date</button>
+      {/if}
+    </div>
+  {/each}
+  {#if isCouple}
+    <div class="text-center pt-2">
+      <button class="text-xs font-semibold" style="background:none;border:0;color:{C.green};cursor:pointer;padding:6px" onclick={() => (open = true)}>✎ Edit events</button>
+    </div>
   {/if}
 </div>
+
+<Sheet {open} title="Your events" onClose={() => (open = false)}>
+  <p class="text-xs mb-3" style="color:{C.muted}">
+    The first event is your main day: its date is the wedding date and drives the countdown. Guests are invited to every event unless you untag them on their card.
+  </p>
+  <div class="grid grid-cols-1 gap-3">
+    {#each events as e (e.id)}
+      <div class="wb-evrow p-3" style="background:{C.soft};border:1px solid {C.line};border-radius:12px">
+        <select class="wb-input wb-evicon" aria-label="Icon" value={e.icon || "🎉"} onchange={(ev) => patchEv(e.id, { icon: ev.target.value })}>
+          {#each EVENT_ICONS as i (i)}<option>{i}</option>{/each}
+        </select>
+        <input class="wb-input wb-evname" aria-label="Event name" value={e.name} oninput={(ev) => patchEv(e.id, { name: ev.target.value })} />
+        {#if e.id === mainId}
+          <span class="wb-evx text-xs font-semibold" style="color:{C.gold};align-self:center">Main day</span>
+        {:else}
+          <button class="wb-gact wb-evx" aria-label={`Delete ${e.name}`} style="border-color:{C.line};color:{C.red}" onclick={() => removeEv(e.id)}>✕</button>
+        {/if}
+        <input class="wb-input wb-evdate" type="date" aria-label={`${e.name} date`} value={dateOf(e)} onchange={(ev) => setDate(e, ev.target.value)} />
+      </div>
+    {/each}
+    <div class="wb-evrow p-3" style="border:1px dashed {C.line};border-radius:12px">
+      <select class="wb-input wb-evicon" aria-label="New event icon" bind:value={newEv.icon}>
+        {#each EVENT_ICONS as i (i)}<option>{i}</option>{/each}
+      </select>
+      <input class="wb-input wb-evname" placeholder="e.g. Engagement dinner" aria-label="New event name" bind:value={newEv.name} onkeydown={(e) => e.key === "Enter" && addEv()} />
+      <span class="wb-evx"></span>
+      <input class="wb-input wb-evdate" type="date" aria-label="New event date" bind:value={newEv.date} />
+      <div class="wb-evadd"><Btn small onclick={addEv} disabled={!newEv.name.trim()}>＋ Add event</Btn></div>
+    </div>
+  </div>
+  <p class="text-xs mt-3" style="color:{C.muted}">Deleting an event removes its tags from guests and vendors but keeps them.</p>
+</Sheet>

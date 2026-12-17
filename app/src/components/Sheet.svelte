@@ -20,7 +20,7 @@
 
 {#if open}
   <div class="wb-sheet-wrap" role="presentation" onclick={(e) => e.target === e.currentTarget && onClose?.()}>
-    <div class="wb-sheet" role="dialog" aria-modal="true" aria-label={title} style="background:{C.card};color:{C.ink};border-color:{C.line}">
+    <div class="wb-sheet text-left" role="dialog" aria-modal="true" aria-label={title} style="background:{C.card};color:{C.ink};border-color:{C.line}">
       <div class="wb-sheet-grip" style="background:{C.line}"></div>
       <div class="flex items-center gap-2 px-5 pt-2 pb-3">
         <div class="wb-serif flex-1" style="font-size:20px;font-weight:600">{title}</div>

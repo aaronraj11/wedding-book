@@ -12,6 +12,7 @@
   import Pill from "../components/Pill.svelte";
   import Avatar from "../components/Avatar.svelte";
   import EventBar from "../tabs/EventBar.svelte";
+  import SideDecor from "../components/SideDecor.svelte";
   import Overview from "../tabs/Overview.svelte";
   import Guests from "../tabs/guests/Guests.svelte";
   import Catering from "../tabs/Catering.svelte";
@@ -56,8 +57,9 @@
   const stats = $derived(ready ? computeStats(wd.data, side) : null);
 
   const daysLeft = $derived.by(() => {
-    if (!ready || !wd.data.settings.date) return null;
-    return Math.ceil((new Date(wd.data.settings.date) - new Date()) / 86400000);
+    const d = ready && (wd.data.settings.date || (wd.data.events && wd.data.events[0] && wd.data.events[0].date));
+    if (!d) return null;
+    return Math.round((new Date(d) - new Date(new Date().toDateString())) / 86400000);
   });
 
   const greeting = $derived.by(() => {
@@ -65,6 +67,8 @@
     return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
   });
 
+  // tiles show whole ringgit so figures fit on one line
+  const RM0 = (n) => "RM " + Math.round(Number(n) || 0).toLocaleString("en-MY");
   // the headline figure on each home tile
   const tileStat = $derived.by(() => {
     if (!ready) return {};
@@ -80,8 +84,10 @@
     const s = stats;
     return {
       guests: [`${s.guestCount - s.pending} / ${s.guestCount}`, `replied · ${s.confirmedPax} pax confirmed`],
-      gifts: [RM(s.gifts), "gift money recorded"],
-      budget: [RM(s.balanceToPay), `still to pay · ${RM(s.paidOut)} paid of ${RM(s.actual)}`],
+      gifts: [RM0(s.gifts), "gift money recorded"],
+      budget: s.budgetTarget > 0
+        ? [RM0(s.budgetTarget), `budget · ${RM0(s.actual)} committed · ${RM0(s.balanceToPay)} still to pay`]
+        : [RM0(s.actual), `committed · ${RM0(s.balanceToPay)} still to pay`],
       catering: [
         `${s.attendingCount > 0 ? s.confirmedEating : s.invitedEating} eating`,
         s.attendingCount > 0 ? "confirmed so far, before buffer" : "invited so far, before buffer",
@@ -108,6 +114,7 @@
   </div>
 {:else}
   <div class="min-h-screen pb-16" style="background:{C.ivory};color:{C.ink}">
+    <SideDecor />
     {#if view !== "home"}
       <!-- area screens: slim sticky bar, then quick-switch chips -->
       <div class="sticky top-0 z-10" style="background:{C.ivory};border-bottom:1px solid {C.line}">
@@ -171,33 +178,18 @@
             class="text-center w-full wb-serif"
             style="font-size:clamp(26px,7vw,32px);font-weight:600;border:none;background:transparent;color:{C.ink};outline:none;padding:0"
           />
-          <div class="flex items-center justify-center gap-2 mt-2 flex-wrap">
-            {#if owner}
-              <input
-                type="date"
-                value={wd.data.settings.date}
-                onchange={(e) => up({ settings: { ...wd.data.settings, date: e.target.value } })}
-                class="wb-input"
-                aria-label="Wedding date"
-                style="width:auto;font-size:13px"
-              />
-            {:else if wd.data.settings.date}
-              <span class="text-sm" style="color:{C.muted}">
-                {new Date(wd.data.settings.date).toLocaleDateString("en-MY", { day: "numeric", month: "long", year: "numeric" })}
-              </span>
-            {/if}
-            {#if daysLeft !== null}
+          {#if daysLeft !== null}
+            <div class="mt-2">
               <Pill tone={daysLeft >= 0 ? "gold" : "neutral"}>
                 {daysLeft > 0 ? `${daysLeft} days to go` : daysLeft === 0 ? "It's today! 🎉" : "Married!"}
               </Pill>
-            {/if}
-          </div>
+            </div>
+          {/if}
+          <EventBar isCouple={owner} />
           <div class="text-xs mt-2" style="color:{wd.saveState === 'error' ? C.red : C.muted};font-weight:{wd.saveState === 'error' ? 700 : 400}">
             {wd.saveState === "saved" ? "Saved · shared with your team" : saveText}
           </div>
         </div>
-
-        <EventBar isCouple={owner} />
 
         <h1 class="wb-serif mt-6 mb-3" style="font-size:clamp(26px,7vw,34px);font-weight:600;line-height:1.15">
           {greeting}, {me.name}
@@ -221,7 +213,7 @@
                   {edit ? "Edit" : "View"}
                 </span>
               </span>
-              <span style="font-size:clamp(18px,5vw,22px);font-weight:600;color:{C.green};overflow-wrap:anywhere">{st[0]}</span>
+              <span style="font-size:clamp(18px,5vw,22px);font-weight:600;color:{C.green};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">{st[0]}</span>
               <span class="text-xs" style="color:{C.muted}">{st[1]}{side && (a.key === "guests" || a.key === "gifts" || a.key === "dayof") ? ` · ${side}'s side` : ""}</span>
             </button>
           {/each}

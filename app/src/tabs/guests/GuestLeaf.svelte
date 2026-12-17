@@ -4,9 +4,9 @@
   import { membersOf } from "../../lib/guests.js";
   import { rsvpDotInfo } from "../../lib/stats.js";
 
-  let { g, open = false, onToggle, card, indent = 0 } = $props();
+  let { g, open = false, onToggle, card, indent = 0, leafRight = null, leafDot = null } = $props();
 
-  const dot = $derived(rsvpDotInfo(g.rsvp));
+  const dot = $derived(leafDot ? leafDot(g) : rsvpDotInfo(g.rsvp));
   const members = $derived(membersOf(g));
 </script>
 
@@ -27,7 +27,7 @@
       {/if}
     </span>
     <span class="text-xs flex-shrink-0" style="color:{C.muted}">
-      {g.invitedPax} pax{num(g.invitedBabies) > 0 ? ` · ${num(g.invitedBabies)} 👶` : ""}
+      {#if leafRight}{leafRight(g)}{:else}{g.invitedPax} pax{num(g.invitedBabies) > 0 ? ` · ${num(g.invitedBabies)} 👶` : ""}{/if}
     </span>
     <span class="wb-caret" class:open style="color:{C.muted}">›</span>
   </button>
