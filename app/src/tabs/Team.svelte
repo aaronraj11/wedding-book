@@ -6,6 +6,7 @@
   import { defaultTeam } from "../lib/constants.js";
   import { uid } from "../lib/utils.js";
   import { buildTeamHtml } from "../lib/exports.js";
+  import { openDoc } from "../stores/docview.svelte.js";
   import Btn from "../components/Btn.svelte";
   import Card from "../components/Card.svelte";
   import Field from "../components/Field.svelte";
@@ -56,10 +57,7 @@
 
   // open a print-ready sheet (roster call-sheet, or one card per person)
   function printTeam(mode) {
-    const w = window.open("", "_blank");
-    if (!w) return;
-    w.document.write(buildTeamHtml($state.snapshot(wd.data), mode));
-    w.document.close();
+    openDoc(mode === "cards" ? "Team cards" : "Wedding-day team", buildTeamHtml($state.snapshot(wd.data), mode));
   }
 </script>
 

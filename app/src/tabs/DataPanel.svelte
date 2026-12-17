@@ -8,6 +8,7 @@
   import { uid, num, RM, cap, downloadBlob, trashFresh, TRASH_DAYS } from "../lib/utils.js";
   import { membersOf, vegOf, parseMembers } from "../lib/guests.js";
   import { buildSummaryHtml, buildGuestListHtml } from "../lib/exports.js";
+  import { openDoc } from "../stores/docview.svelte.js";
   import Btn from "../components/Btn.svelte";
   import Card from "../components/Card.svelte";
   import Pill from "../components/Pill.svelte";
@@ -38,18 +39,12 @@
 
   // ---- wedding summary report (opens print-ready; user saves as PDF) ----
   function openSummary() {
-    const w = window.open("", "_blank");
-    if (!w) return (msg = "Your browser blocked the report window — allow pop-ups for this site and try again.");
-    w.document.write(buildSummaryHtml($state.snapshot(data)));
-    w.document.close();
+    openDoc("Wedding summary", buildSummaryHtml($state.snapshot(data)));
   }
 
   // ---- printable guest list per side (paper backup for the door) ----
   function openGuestList(side) {
-    const w = window.open("", "_blank");
-    if (!w) return (msg = "Your browser blocked the report window — allow pop-ups for this site and try again.");
-    w.document.write(buildGuestListHtml($state.snapshot(data), side));
-    w.document.close();
+    openDoc(side ? `Guest list · ${side === "bride" ? "Bride's" : "Groom's"} side` : "Guest list", buildGuestListHtml($state.snapshot(data), side));
   }
 
   // ---- excel workbook ----

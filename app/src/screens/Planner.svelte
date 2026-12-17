@@ -6,6 +6,7 @@
   import PageFooter from "../components/PageFooter.svelte";
   import { weddingDate } from "../lib/events.js";
   import { rise } from "../lib/motion.js";
+  import DocViewer from "../components/DocViewer.svelte";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { wd, startWedding, stopWedding, up } from "../stores/wedding.svelte.js";
   import { pd, startPeople } from "../stores/people.svelte.js";
@@ -267,6 +268,7 @@
       </div>
       {/key}
       <PageFooter couple={wd.data.settings.couple} date={weddingDate(wd.data)} />
+      <DocViewer />
     </div>
   </div>
 {/if}
