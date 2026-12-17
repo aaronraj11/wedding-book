@@ -4,7 +4,7 @@
   // person's access (lib/access.js).
   import Petals from "../components/Petals.svelte";
   import PageFooter from "../components/PageFooter.svelte";
-  import { weddingDate } from "../lib/events.js";
+  import { weddingDate, eventDate } from "../lib/events.js";
   import { rise } from "../lib/motion.js";
   import DocViewer from "../components/DocViewer.svelte";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
@@ -145,7 +145,7 @@
   function runsheetStat(d) {
     const sheets = (d.runsheet || []).filter((s) => (d.events || []).some((e) => e.id === s.eventId));
     const items = sheets.flatMap((s) => s.blocks.flatMap((b) => b.items));
-    const today = (d.events || []).find((e) => e.date === todayISO() && sheetFor(d, e.id));
+    const today = (d.events || []).find((e) => eventDate(d, e) === todayISO() && sheetFor(d, e.id));
     if (today) {
       const n = new Date();
       const now = n.getHours() * 60 + n.getMinutes();

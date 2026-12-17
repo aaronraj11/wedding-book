@@ -6,7 +6,7 @@
   import { reveal } from "../lib/motion.js";
   import { wd, up } from "../stores/wedding.svelte.js";
   import { uid } from "../lib/utils.js";
-  import { mainEvent } from "../lib/events.js";
+  import { mainEvent, eventDate } from "../lib/events.js";
   import {
     newItem,
     newBlock,
@@ -37,7 +37,7 @@
   // start on the event happening today, else the main event
   let evId = $state(null);
   const curId = $derived(
-    events.some((e) => e.id === evId) ? evId : (events.find((e) => e.date === todayISO()) || mainEvent(wd.data) || events[0] || {}).id
+    events.some((e) => e.id === evId) ? evId : (events.find((e) => eventDate(wd.data, e) === todayISO()) || mainEvent(wd.data) || events[0] || {}).id
   );
   const event = $derived(events.find((e) => e.id === curId) || null);
   const sheet = $derived(sheetFor(wd.data, curId));
@@ -58,7 +58,8 @@
     const t = setInterval(() => (nowMin = minsNow()), 30000);
     return () => clearInterval(t);
   });
-  const isToday = $derived(!!event && event.date === todayISO());
+  const evDate = $derived(eventDate(wd.data, event));
+  const isToday = $derived(!!event && evDate === todayISO());
   const live = $derived(isToday ? nowNext(sheet, nowMin) : { now: null, next: null });
 
   // ---- edits ----
@@ -135,7 +136,7 @@
     return end === first.time ? fmtTime(first.time) : `${fmtTime(first.time)} – ${fmtTime(end)}`;
   }
 
-  const printSheet = () => openDoc(`Run sheet · ${event ? event.name : ""}`, buildRunsheetHtml($state.snapshot(wd.data), $state.snapshot(event), $state.snapshot(sheet)));
+  const printSheet = () => openDoc(`Run sheet · ${event ? event.name : ""}`, buildRunsheetHtml($state.snapshot(wd.data), { ...$state.snapshot(event), date: evDate }, $state.snapshot(sheet)));
 
   // ---- import from a spreadsheet ----
   let importOpen = $state(false);
@@ -221,7 +222,7 @@
     <div class="flex-1 min-w-0">
       {#if events.length <= 1}<div class="font-semibold text-sm truncate">{event ? `${event.icon || ""} ${event.name}` : "Run sheet"}</div>{/if}
       <div class="text-xs" style="color:{C.muted}">
-        {event && event.date ? new Date(event.date + "T00:00").toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "No date set"}
+        {evDate ? new Date(evDate + "T00:00").toLocaleDateString("en-MY", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "No date set"}
         · {itemCount} {itemCount === 1 ? "item" : "items"}
       </div>
     </div>

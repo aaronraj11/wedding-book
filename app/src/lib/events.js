@@ -16,3 +16,11 @@ export function mainEvent(data) {
 
 // the wedding date: settings.date, else the main event's own date
 export const weddingDate = (data) => ((data && data.settings && data.settings.date) || (mainEvent(data) || {}).date || "");
+
+// an event's date; the main event falls back to the wedding date set elsewhere
+export function eventDate(data, e) {
+  if (!e) return "";
+  if (e.date) return e.date;
+  const m = mainEvent(data);
+  return m && m.id === e.id ? (data.settings && data.settings.date) || "" : "";
+}
