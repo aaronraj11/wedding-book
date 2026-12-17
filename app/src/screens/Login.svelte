@@ -6,6 +6,7 @@
   import SideDecor from "../components/SideDecor.svelte";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { pd, startPeople, changePeople, updatePerson } from "../stores/people.svelte.js";
+  import { rise } from "../lib/motion.js";
   import { checkPin, makePin, needsNewPin, roleLabel, TEMPLATES, isPin } from "../lib/access.js";
   import { uid } from "../lib/utils.js";
   import Btn from "../components/Btn.svelte";
@@ -190,17 +191,16 @@
         <p class="text-sm mt-2 mb-6" style="color:{C.muted}">Tap your name, then enter your PIN.</p>
         {#if err && !picked}<p class="text-sm -mt-3 mb-4" style="color:{C.red}">{err}</p>{/if}
       </div>
-      <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,190px));justify-content:center">
-        {#each active as p (p.id)}
-          <button
-            type="button"
-            onclick={() => pick(p)}
-            class="flex flex-col items-center gap-2"
-            style="padding:18px 10px 16px;border-radius:16px;border:1px solid {C.line};background:{C.card};color:{C.ink};cursor:pointer;min-width:0"
-          >
-            <Avatar person={p} size={60} />
-            <span class="font-semibold text-base" style="max-width:100%;overflow-wrap:anywhere">{p.name}</span>
-            <span class="text-xs text-center" style="color:{C.muted}">{roleLabel(p)}</span>
+      <!-- one slim row per person; everyone fits on a phone screen -->
+      <div class="wb-wholist mx-auto" style="border-color:{C.line};background:{C.card}">
+        {#each active as p, i (p.id)}
+          <button type="button" onclick={() => pick(p)} class="wb-whorow" in:rise|global={{ delay: 40 + i * 40 }} style="color:{C.ink};border-color:{C.line}">
+            <Avatar person={p} size={44} />
+            <span class="flex-1 min-w-0 text-left">
+              <span class="block font-semibold" style="font-size:16px;overflow-wrap:anywhere">{p.name}</span>
+              <span class="block text-xs" style="color:{C.muted}">{roleLabel(p)}</span>
+            </span>
+            <span class="wb-caret" style="color:{C.muted}">›</span>
           </button>
         {/each}
       </div>
