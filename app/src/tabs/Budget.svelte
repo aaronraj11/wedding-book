@@ -100,7 +100,16 @@
     secOpen = {};
   });
   const RM0 = (n) => "RM " + Math.round(Number(n) || 0).toLocaleString("en-MY");
-  const isSecOpen = (k) => (k in secOpen ? secOpen[k] : narrowingB);
+  const secOf = (b) => (isShortlisted(b) ? "shortlisted" : "confirmed");
+  // default open while searching/filtering, or when it holds the vendor
+  // being edited (so clearing a search doesn't fold the edit panel away)
+  const secDefault = (k) => narrowingB || (editId !== null && (wd.data.budget || []).some((b) => b.id === editId && secOf(b) === k));
+  const isSecOpen = (k) => (k in secOpen ? secOpen[k] : secDefault(k));
+  // Confirm / Shortlist: open the section the vendor moves into
+  function moveTo(b, status) {
+    secOpen = { ...secOpen, [status]: true };
+    patch(b.id, { status });
+  }
   const toggleSec = (k) => (secOpen = { ...secOpen, [k]: !isSecOpen(k) });
 
   // items with no status (created before this feature) count as confirmed
@@ -399,10 +408,10 @@
     </Card>
   {/if}
 
-  <fieldset class="wb-fs" disabled={readonly}>
   <div class="grid grid-cols-1 gap-3">
   {#if confirmedByCat.length > 0}
     {@const n = confirmedByCat.reduce((s, [, items]) => s + items.length, 0)}
+    {@const late = visible.filter((b) => !isShortlisted(b) && isOverdue(b))}
     <SectionTile
       open={isSecOpen("confirmed")}
       onToggle={() => toggleSec("confirmed")}
@@ -414,13 +423,14 @@
       label="committed"
       sub={`${n} vendor${n === 1 ? "" : "s"} · ${RM0(filteredPaid)} paid · ${RM0(Math.max(0, filteredTotal - filteredPaid))} to pay`}
       pct={filteredTotal ? filteredPaid / filteredTotal : 0}
-      compact={`${n} vendor${n === 1 ? "" : "s"} · ${RM0(filteredTotal)}`}
+      alert={late.length ? `⚠️ ${late.length} overdue · ${RM0(late.reduce((s, b) => s + balanceOf(b), 0))} past its pay-by date` : ""}
+      compact={`${late.length ? `⚠️ ${late.length} overdue · ` : ""}${n} vendor${n === 1 ? "" : "s"} · ${RM0(filteredTotal)}`}
     >
-      <div class="grid grid-cols-1 gap-3 pt-1">
+      <fieldset class="wb-fs grid grid-cols-1 gap-3 pt-1" disabled={readonly}>
         {#each confirmedByCat as [cat, items] (cat)}
           {@render categoryCard(cat, items)}
         {/each}
-      </div>
+      </fieldset>
     </SectionTile>
   {/if}
 
@@ -439,15 +449,14 @@
       compact={`${n} option${n === 1 ? "" : "s"}`}
     >
       <p class="text-xs px-1 pt-1 pb-2" style="color:{C.muted}">Hit ✓ Confirm on the one you pick and it moves to Confirmed.</p>
-      <div class="grid grid-cols-1 gap-3">
+      <fieldset class="wb-fs grid grid-cols-1 gap-3" disabled={readonly}>
         {#each shortlistedByCat as [cat, items] (cat)}
           {@render categoryCard(cat, items)}
         {/each}
-      </div>
+      </fieldset>
     </SectionTile>
   {/if}
   </div>
-  </fieldset>
 </div>
 
 {#snippet categoryCard(cat, items)}
@@ -481,9 +490,9 @@
               {/if}
               <div class="ml-auto flex flex-wrap items-center gap-2 justify-end">
                 {#if isShortlisted(b)}
-                  <Btn kind="gold" small onclick={() => patch(b.id, { status: "confirmed" })}>✓ Confirm</Btn>
+                  <Btn kind="gold" small onclick={() => moveTo(b, "confirmed")}>✓ Confirm</Btn>
                 {:else}
-                  <Btn kind="ghost" small onclick={() => patch(b.id, { status: "shortlisted" })}>🔍 Shortlist</Btn>
+                  <Btn kind="ghost" small onclick={() => moveTo(b, "shortlisted")}>🔍 Shortlist</Btn>
                 {/if}
                 {#if settled}
                   <Pill tone="green">Settled ✓</Pill>

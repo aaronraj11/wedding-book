@@ -18,6 +18,7 @@
     sub = "", // detail line when closed
     pct = null, // 0..1 progress bar, null for none
     compact = "", // one-line summary when open
+    alert = "", // red warning line when closed (e.g. overdue payments)
     children,
   } = $props();
 </script>
@@ -35,6 +36,7 @@
         <span class="wb-tile-value" style="color:{C.ink}">{value}</span>
         {#if label}<span class="wb-tile-label" style="color:{C.muted}">{label}</span>{/if}
         {#if sub}<span class="wb-tile-sub" style="color:{C.muted}">{sub}</span>{/if}
+        {#if alert}<span class="wb-tile-sub font-semibold" style="color:{C.red}">{alert}</span>{/if}
         {#if pct !== null}
           <span class="wb-tile-bar" style="background:{C.line}">
             <span style="width:{Math.max(0, Math.min(1, pct)) * 100}%;background:{tone}"></span>

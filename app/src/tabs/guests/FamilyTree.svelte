@@ -48,11 +48,12 @@
     {@const st = branchStats(sideGuests)}
     {@const tone = s === "bride" ? C.gold : C.green}
     {@const toneSoft = s === "bride" ? C.goldSoft : C.greenSoft}
-    {@const sideOpen = isOpen(s, narrowing || !!side)}
+    {@const sideDflt = narrowing || !!side || sideGuests.some((g) => g.id === openId)}
+    {@const sideOpen = isOpen(s, sideDflt)}
     {@const h = (hero || guestHero)(sideGuests)}
     <SectionTile
       open={sideOpen}
-      onToggle={() => toggle(s, narrowing || !!side)}
+      onToggle={() => toggle(s, sideDflt)}
       icon={s === "bride" ? "🌸" : "🤵"}
       title={s === "bride" ? "Bride's side" : "Groom's side"}
       {tone}
