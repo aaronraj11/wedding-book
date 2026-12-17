@@ -428,11 +428,11 @@
       alert={late.length ? `⚠️ ${late.length} overdue · ${RM0(late.reduce((s, b) => s + balanceOf(b), 0))} past its pay-by date` : ""}
       compact={`${late.length ? `⚠️ ${late.length} overdue · ` : ""}${n} vendor${n === 1 ? "" : "s"} · ${RM0(filteredTotal)}`}
     >
-      <fieldset class="wb-fs grid grid-cols-1 gap-3 pt-1" disabled={readonly}>
+      <div class="grid grid-cols-1 gap-3 pt-1">
         {#each confirmedByCat as [cat, items] (cat)}
           {@render categoryCard(cat, items)}
         {/each}
-      </fieldset>
+      </div>
     </SectionTile>
   {/if}
 
@@ -451,11 +451,11 @@
       compact={`${n} option${n === 1 ? "" : "s"}`}
     >
       <p class="text-xs px-1 pt-1 pb-2" style="color:{C.muted}">Hit ✓ Confirm on the one you pick and it moves to Confirmed.</p>
-      <fieldset class="wb-fs grid grid-cols-1 gap-3" disabled={readonly}>
+      <div class="grid grid-cols-1 gap-3">
         {#each shortlistedByCat as [cat, items] (cat)}
           {@render categoryCard(cat, items)}
         {/each}
-      </fieldset>
+      </div>
     </SectionTile>
   {/if}
   </div>
@@ -464,149 +464,138 @@
 {#snippet categoryCard(cat, items)}
     {@const catTotal = items.reduce((s, x) => s + num(x.actual), 0)}
     {@const catPaid = items.reduce((s, x) => s + paidOf(x), 0)}
-    <Card style="padding:14px">
-      <div class="flex items-center gap-3 mb-2 flex-wrap">
-        <div class="wb-serif" style="font-size:18px;font-weight:600">{cat}</div>
-        <span class="text-xs ml-auto" style="color:{C.muted}">{RM(catPaid)} paid of {RM(catTotal)} total</span>
+    <div style="border:1px solid {C.line};border-radius:14px;background:{C.card};padding:10px 8px 6px">
+      <!-- category: name, paid of total, a thin paid bar -->
+      <div class="px-2 pb-2">
+        <div class="flex items-baseline gap-2">
+          <span class="wb-serif flex-1 min-w-0" style="font-size:18px;font-weight:600;overflow-wrap:anywhere">{cat}</span>
+          <span class="text-sm font-semibold flex-shrink-0" style="color:{C.ink}">{RM0(catTotal)}</span>
+        </div>
+        <div class="text-xs" style="color:{C.muted}">{RM0(catPaid)} paid · {items.length} vendor{items.length === 1 ? "" : "s"}</div>
+        <span class="wb-rsvpbar" style="background:{C.line};max-width:none" aria-hidden="true">
+          <span style="width:{catTotal ? Math.min(1, catPaid / catTotal) * 100 : 0}%;background:{C.green}"></span>
+        </span>
       </div>
-      <div class="grid grid-cols-1 gap-2">
-        {#each items as b (b.id)}
-          {@const bal = balanceOf(b)}
-          {@const settled = num(b.actual) > 0 && bal <= 0}
-          {@const overdue = isOverdue(b)}
-          <div class="p-3" style="background:{C.soft};border:1px solid {overdue ? C.red : C.line};border-radius:8px">
-            <!-- line 1: name, contact, handled by, status -->
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-sm font-semibold">{b.item}</span>
-              {#if evFilter === "all" && b.eventId && evName(b.eventId)}
-                <Pill tone="green">{evName(b.eventId)}</Pill>
-              {/if}
-              {#if b.contactName || b.contactPhone}
-                <span class="text-xs" style="color:{C.muted}">
-                  👤 {b.contactName}{b.contactName && b.contactPhone ? " · " : ""}{b.contactPhone}
+      {#each items as b (b.id)}
+        {@const bal = balanceOf(b)}
+        {@const settled = num(b.actual) > 0 && bal <= 0}
+        {@const overdue = isOverdue(b)}
+        {@const open = editId === b.id}
+        {@const due = b.dueDate ? new Date(b.dueDate).toLocaleDateString("en-MY", { day: "numeric", month: "short" }) : ""}
+        <!-- vendor row: tap to open -->
+        <button
+          class="w-full flex items-center gap-3 text-left wb-leaf"
+          onclick={() => openEdit(b)}
+          aria-expanded={open}
+          style="color:{C.ink};background:{open ? C.soft : 'transparent'}"
+        >
+          <span class="flex-1 min-w-0">
+            <span class="block font-semibold" style="font-size:15px;overflow-wrap:anywhere">{b.item}</span>
+            <span class="block text-xs" style="color:{overdue ? C.red : settled ? C.green : C.muted}">
+              {#if settled}Settled ✓{:else if bal > 0}{overdue ? "⚠️ Overdue · " : ""}{RM0(bal)} to pay{due ? ` by ${due}` : ""}{:else}No amount yet{/if}{#if (b.paidBy || "").trim()}<span style="color:{C.muted}">{` · 💳 ${b.paidBy}`}</span>{/if}
+            </span>
+          </span>
+          <span class="text-sm font-semibold flex-shrink-0" style="color:{C.ink}">{num(b.actual) > 0 ? RM0(b.actual) : "—"}</span>
+          <span class="wb-caret" class:open style="color:{C.muted}">›</span>
+        </button>
+        {#if open}
+          <div class="wb-vcard" transition:reveal={{ duration: 240 }} style="background:{C.soft};border-color:{C.line}">
+            <fieldset class="wb-fs" disabled={readonly}>
+              <!-- money -->
+              <div class="wb-vgrid">
+                <Field label="Total (RM)">
+                  <input class="wb-input" type="number" min="0" inputmode="decimal" value={b.actual} oninput={(e) => patch(b.id, { actual: e.target.value })} />
+                </Field>
+                <Field label="Paid (RM)">
+                  <input class="wb-input" type="number" min="0" inputmode="decimal" value={b.paidAmount !== undefined ? b.paidAmount : paidOf(b)} oninput={(e) => patch(b.id, { paidAmount: e.target.value })} />
+                </Field>
+              </div>
+              <div class="flex items-center gap-2 mt-2 flex-wrap">
+                <span class="text-sm font-semibold flex-1" style="color:{bal > 0 ? (overdue ? C.red : C.gold) : C.green}">
+                  {bal > 0 ? `${RM(bal)} to pay` : bal < 0 ? `Overpaid by ${RM(-bal)}` : num(b.actual) > 0 ? "Fully paid ✓" : ""}
                 </span>
-              {/if}
-              {#if b.handledBy}<Pill>📋 {b.handledBy}</Pill>{/if}
-              {#if (b.paidBy || "").trim()}
-                <Pill tone={b.paidBy === "Bride" ? "gold" : b.paidBy === "Groom" ? "green" : "neutral"}>💳 {b.paidBy}</Pill>
-              {/if}
-              <div class="ml-auto flex flex-wrap items-center gap-2 justify-end">
-                {#if isShortlisted(b)}
-                  <Btn kind="gold" small onclick={() => moveTo(b, "confirmed")}>✓ Confirm</Btn>
-                {:else}
-                  <Btn kind="ghost" small onclick={() => moveTo(b, "shortlisted")}>🔍 Shortlist</Btn>
+                {#if !settled && num(b.actual) > 0}
+                  <Btn kind="ghost" small onclick={() => patch(b.id, { paidAmount: num(b.actual) })}>Mark fully paid</Btn>
                 {/if}
-                {#if settled}
-                  <Pill tone="green">Settled ✓</Pill>
-                {:else if bal > 0}
-                  <Pill tone={overdue ? "red" : "gold"}>
-                    {overdue ? "⚠️ Overdue: " : "Balance: "}{RM(bal)}{b.dueDate
-                      ? ` by ${new Date(b.dueDate).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" })}`
-                      : ""}
-                  </Pill>
-                {/if}
-                <Btn kind="ghost" small onclick={() => openEdit(b)}>
-                  {editId === b.id ? "Done" : "✏️ Edit"}
-                </Btn>
-                <Btn kind="danger" small onclick={() => remove(b.id)}>✕</Btn>
               </div>
-            </div>
-            {#if (b.note || "").trim() && editId !== b.id}
-              <div class="text-xs mt-1" style="color:{C.muted}">📝 {b.note}</div>
-            {/if}
-            {#if editId === b.id}
-              <!-- edit panel: details that aren't in the money row -->
-              <div class="flex flex-wrap gap-3 mt-2 items-end p-3" style="background:{C.card};border:1px dashed {C.gold};border-radius:8px">
-                <Field label="Vendor / item">
-                  <input class="wb-input" style="width:220px" value={b.item} oninput={(e) => patch(b.id, { item: e.target.value })} />
+              <div class="wb-vgrid mt-3">
+                <Field label="Pay by">
+                  <input class="wb-input" type="date" value={b.dueDate || ""} onchange={(e) => patch(b.id, { dueDate: e.target.value })} />
                 </Field>
-                <Field label="Category" className="min-w-60">
-                  <GroupSelect
-                    deferred
-                    value={b.category || ""}
-                    options={categoryOptions}
-                    onChange={(v) => patch(b.id, { category: v })}
-                    placeholder="Your own category"
-                    allowNone={false}
-                  />
+                <Field label="Budgeted (RM)">
+                  <input class="wb-input" type="number" min="0" inputmode="decimal" value={b.budgeted} oninput={(e) => patch(b.id, { budgeted: e.target.value })} />
                 </Field>
-                {#if events.length > 1}
-                  <Field label="Event">
-                    <select class="wb-input" style="width:170px" value={b.eventId || ""} onchange={(e) => patch(b.id, { eventId: e.target.value })}>
-                      <option value="">— untagged —</option>
-                      {#each events as e (e.id)}
-                        <option value={e.id}>{e.icon || "🎉"} {e.name}</option>
-                      {/each}
-                    </select>
+                <Field label="Deposit (RM)">
+                  <input class="wb-input" type="number" min="0" inputmode="decimal" value={b.deposit || ""} oninput={(e) => patch(b.id, { deposit: e.target.value })} />
+                </Field>
+                {#if num(b.deposit) > 0}
+                  <button
+                    class="wb-chip self-end"
+                    onclick={() => patch(b.id, { depositCollected: !b.depositCollected })}
+                    style="min-height:42px;justify-content:center;border-color:{b.depositCollected ? C.green : C.gold};background:{b.depositCollected ? C.greenSoft : C.goldSoft};color:{b.depositCollected ? C.green : C.gold}"
+                  >
+                    {b.depositCollected ? "💰 Collected back ✓" : `💰 Collect ${RM0(b.deposit)} back`}
+                  </button>
+                {/if}
+              </div>
+
+              <!-- who and what -->
+              <div class="wb-vsec" style="border-color:{C.line}">
+                <div class="wb-vgrid">
+                  <Field label="Vendor / item" className="wb-vfull">
+                    <input class="wb-input" value={b.item} oninput={(e) => patch(b.id, { item: e.target.value })} />
                   </Field>
-                {/if}
-                <Field label="Contact person">
-                  <input class="wb-input" style="width:150px" value={b.contactName || ""} oninput={(e) => patch(b.id, { contactName: e.target.value })} />
-                </Field>
-                <Field label="Contact no">
-                  <input class="wb-input" style="width:140px" value={b.contactPhone || ""} oninput={(e) => patch(b.id, { contactPhone: e.target.value })} />
-                </Field>
-                <Field label="Handled by">
-                  <input class="wb-input" style="width:130px" value={b.handledBy || ""} oninput={(e) => patch(b.id, { handledBy: e.target.value })} />
-                </Field>
-                <Field label="Paid by 💳" className="min-w-60">
-                  <GroupSelect
-                    deferred
-                    value={b.paidBy || ""}
-                    options={payerOptions}
-                    onChange={(v) => patch(b.id, { paidBy: v })}
-                    placeholder="e.g. Joan's dad"
-                    noneLabel="— not set —"
-                  />
-                </Field>
-                <Field label="Notes" className="w-full">
-                  <input class="wb-input" value={b.note || ""} oninput={(e) => patch(b.id, { note: e.target.value })} placeholder="e.g. 50% due after food tasting; includes delivery" />
-                </Field>
+                  <Field label="Contact person">
+                    <input class="wb-input" value={b.contactName || ""} oninput={(e) => patch(b.id, { contactName: e.target.value })} />
+                  </Field>
+                  <Field label="Contact no">
+                    <input class="wb-input" type="tel" value={b.contactPhone || ""} oninput={(e) => patch(b.id, { contactPhone: e.target.value })} />
+                  </Field>
+                  <Field label="Category" className="wb-vfull">
+                    <GroupSelect deferred value={b.category || ""} options={categoryOptions} onChange={(v) => patch(b.id, { category: v })} placeholder="Your own category" allowNone={false} />
+                  </Field>
+                  {#if events.length > 1}
+                    <Field label="Event" className="wb-vfull">
+                      <select class="wb-input" value={b.eventId || ""} onchange={(e) => patch(b.id, { eventId: e.target.value })}>
+                        <option value="">— untagged —</option>
+                        {#each events as e (e.id)}
+                          <option value={e.id}>{e.icon || "🎉"} {e.name}</option>
+                        {/each}
+                      </select>
+                    </Field>
+                  {/if}
+                  <Field label="Handled by">
+                    <input class="wb-input" value={b.handledBy || ""} oninput={(e) => patch(b.id, { handledBy: e.target.value })} />
+                  </Field>
+                  <Field label="Paid by 💳" className="wb-vfull">
+                    <GroupSelect deferred value={b.paidBy || ""} options={payerOptions} onChange={(v) => patch(b.id, { paidBy: v })} placeholder="e.g. Joan's dad" noneLabel="— not set —" />
+                  </Field>
+                  <Field label="Notes" className="wb-vfull">
+                    <input class="wb-input" value={b.note || ""} oninput={(e) => patch(b.id, { note: e.target.value })} placeholder="e.g. 50% due after food tasting" />
+                  </Field>
+                </div>
               </div>
-            {/if}
-            <!-- line 2: money inputs -->
-            <div class="flex flex-wrap items-end gap-3 mt-2">
-              <Field label="Budgeted">
-                <input class="wb-input" style="width:100px;padding:4px 8px" type="number" min="0" value={b.budgeted} oninput={(e) => patch(b.id, { budgeted: e.target.value })} />
-              </Field>
-              <Field label="Total (RM)">
-                <input class="wb-input" style="width:100px;padding:4px 8px" type="number" min="0" value={b.actual} oninput={(e) => patch(b.id, { actual: e.target.value })} />
-              </Field>
-              <Field label="Paid (RM)">
-                <input
-                  class="wb-input"
-                  style="width:100px;padding:4px 8px"
-                  type="number"
-                  min="0"
-                  value={b.paidAmount !== undefined ? b.paidAmount : paidOf(b)}
-                  oninput={(e) => patch(b.id, { paidAmount: e.target.value })}
-                />
-              </Field>
-              <div class="pb-1 text-xs" style="color:{bal > 0 ? (overdue ? C.red : C.gold) : C.green};font-weight:700">
-                = {RM(Math.max(0, bal))} to pay{bal < 0 ? ` (overpaid ${RM(-bal)})` : ""}
-              </div>
-              {#if !settled}
-                <Btn kind="ghost" small onclick={() => patch(b.id, { paidAmount: num(b.actual) })}>Mark fully paid</Btn>
+            </fieldset>
+
+            <!-- actions -->
+            <div class="flex items-center gap-2 mt-3 flex-wrap">
+              {#if b.contactPhone}
+                <a class="wb-gact" href={`tel:${b.contactPhone.replace(/[^\d+]/g, "")}`} style="border-color:{C.line};color:{C.ink};text-decoration:none">📞 Call</a>
               {/if}
-              <Field label="Pay by">
-                <input class="wb-input" style="width:140px;padding:4px 8px" type="date" value={b.dueDate || ""} onchange={(e) => patch(b.id, { dueDate: e.target.value })} />
-              </Field>
-              <Field label="Deposit (RM)">
-                <input class="wb-input" style="width:100px;padding:4px 8px" type="number" min="0" value={b.deposit || ""} oninput={(e) => patch(b.id, { deposit: e.target.value })} />
-              </Field>
-              {#if num(b.deposit) > 0}
-                <button
-                  onclick={() => patch(b.id, { depositCollected: !b.depositCollected })}
-                  style="padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {b.depositCollected ? C.green : C.gold};background:{b.depositCollected ? C.greenSoft : C.goldSoft};color:{b.depositCollected ? C.green : C.gold};margin-bottom:2px"
-                >
-                  {b.depositCollected ? "💰 Deposit collected ✓" : `💰 Collect ${RM(b.deposit)} back`}
-                </button>
+              {#if !readonly}
+                {#if isShortlisted(b)}
+                  <button class="wb-gact" style="border-color:{C.gold};background:{C.gold};color:{C.onGold}" onclick={() => moveTo(b, "confirmed")}>✓ Confirm</button>
+                {:else}
+                  <button class="wb-gact" style="border-color:{C.line};color:{C.ink}" onclick={() => moveTo(b, "shortlisted")}>🔍 Back to shortlist</button>
+                {/if}
+                <span class="flex-1"></span>
+                <button class="wb-gact" aria-label={`Delete ${b.item}`} style="border-color:{C.line};color:{C.red}" onclick={() => remove(b.id)}>🗑</button>
               {/if}
             </div>
           </div>
-        {/each}
-      </div>
-    </Card>
+        {/if}
+      {/each}
+    </div>
 {/snippet}
 
 <Sheet open={sheet === "filter"} title="Filter vendors" onClose={() => (sheet = null)}>

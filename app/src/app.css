@@ -408,3 +408,14 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
   .wb-bounce { animation: none; }
   .wb-btn:active, .wb-gact:active, .wb-chip:active, .wb-seg > button:active, .wb-rsvp > button:active { transform: none; }
 }
+
+/* budget vendor: open card */
+.wb-vcard { margin: 2px 0 8px; padding: 12px; border: 1px solid; border-radius: 12px; }
+.wb-vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wb-vgrid .wb-input, .wb-vgrid select { width: 100%; min-width: 0; }
+.wb-vgrid > .wb-vfull { grid-column: 1 / -1; }
+.wb-vsec { margin-top: 14px; padding-top: 12px; border-top: 1px dashed; }
+@media (min-width: 640px) {
+  .wb-vgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wb-vgrid > .wb-vfull { grid-column: span 2; }
+}
