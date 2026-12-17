@@ -1,5 +1,8 @@
 <script>
   // guest rsvp by link (?p=rsvp) — port of legacy GuestRSVP
+  import Petals from "../components/Petals.svelte";
+  import SideDecor from "../components/SideDecor.svelte";
+  import Sprig from "../components/Sprig.svelte";
   import { C } from "../stores/theme.svelte.js";
   import { app } from "../stores/session.svelte.js";
   import { storage } from "../lib/storage.js";
@@ -137,10 +140,14 @@
   </button>
 {/snippet}
 
-<div class="min-h-screen flex items-center justify-center px-4 py-10" style="background:{C.ivory};color:{C.ink}">
+<div class="min-h-screen flex items-center justify-center px-4 py-10" style="background:{C.ivory};color:{C.ink};isolation:isolate">
+  <Petals />
+  <SideDecor />
   <Ornaments />
   <div class="w-full max-w-md" style="position:relative;z-index:1">
-    <div class="text-center mb-7">
+    <div class="text-center mb-7 relative" style="isolation:isolate;padding-top:8px">
+      <Sprig corner="tl" size={86} />
+      <Sprig corner="tr" size={86} />
       <div style="color:{C.gold};font-size:20px;letter-spacing:8px">✿&nbsp;❦&nbsp;✿</div>
       <div class="text-xs uppercase mt-3" style="color:{C.muted};letter-spacing:5px">The wedding of</div>
       <div class="wb-serif" style="font-size:40px;font-weight:700;line-height:1.15;color:{C.ink}">

@@ -2,6 +2,7 @@
   // sign-in: "Who's planning today?" -> tap your name -> PIN.
   // Also: first-owner setup for a wedding with nobody in it yet, and the one-time
   // switch from an old role passcode to a 4-digit PIN for migrated people.
+  import Petals from "../components/Petals.svelte";
   import SideDecor from "../components/SideDecor.svelte";
   import { C, theme, toggleTheme } from "../stores/theme.svelte.js";
   import { pd, startPeople, changePeople, updatePerson } from "../stores/people.svelte.js";
@@ -141,7 +142,8 @@
   );
 </script>
 
-<div class="min-h-screen flex justify-center px-4 py-8" style="background:{C.ivory};color:{C.ink}">
+<div class="min-h-screen flex justify-center px-4 py-8" style="background:{C.ivory};color:{C.ink};isolation:isolate">
+  <Petals />
   <SideDecor />
   <div class="w-full" style="max-width:880px">
     <div class="flex items-center justify-between gap-2 mb-6">
