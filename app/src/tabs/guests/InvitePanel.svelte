@@ -67,6 +67,25 @@
               placeholder="e.g. Full Gospel Assembly KL"
             />
           </Field>
+          <div class="grid grid-cols-2 gap-3">
+            <Field label="Guests arrive">
+              <input
+                class="wb-input"
+                type="time"
+                value={wd.data.settings.startTime || ""}
+                oninput={(e) => up({ settings: { ...wd.data.settings, startTime: e.target.value } })}
+              />
+            </Field>
+            <Field label="Ends (about)">
+              <input
+                class="wb-input"
+                type="time"
+                value={wd.data.settings.endTime || ""}
+                oninput={(e) => up({ settings: { ...wd.data.settings, endTime: e.target.value } })}
+              />
+            </Field>
+          </div>
+          <div class="text-xs" style="color:{C.muted};margin-top:-4px">Used for guests' "Add to calendar". Leave empty for an all-day entry.</div>
           <Field label="Google Maps link">
             <input
               class="wb-input"

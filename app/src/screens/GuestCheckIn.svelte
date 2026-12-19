@@ -14,6 +14,8 @@
   import Card from "../components/Card.svelte";
   import Field from "../components/Field.svelte";
   import Ornaments from "../components/Ornaments.svelte";
+  import QrScan from "../components/QrScan.svelte";
+  import { readPayload } from "../lib/qr.js";
 
   let { onBack, locked } = $props();
 
@@ -83,6 +85,22 @@
     err = "";
   }
 
+  // QR from the guest's RSVP: jump straight to their invitation
+  let scanning = $state(false);
+  let scanErr = $state("");
+  function onScan(text) {
+    scanning = false;
+    const r = readPayload(text, app.wedding);
+    const g = r.guestId && guests.find((x) => x.id === r.guestId);
+    if (!g) {
+      scanErr = r.error || "We couldn't find that invitation. Please type your name instead.";
+      return;
+    }
+    scanErr = "";
+    side = g.side === "groom" ? "groom" : "bride";
+    pick(g);
+  }
+
   function toggleChecked(m, on) {
     const next = on ? checkedMembers.filter((x) => x !== m.name) : [...checkedMembers, m.name];
     checkedMembers = next;
@@ -133,6 +151,7 @@
     amount = "";
     err = "";
     side = null;
+    scanErr = "";
   }
 
   // each side has their own QR; the shared one from before acts as a fallback
@@ -246,6 +265,10 @@
         <p class="text-xs text-center mt-3" style="color:{C.muted}">
           Not sure? Pick the side that invited you — the ushers can help.
         </p>
+        <div class="mt-4 text-center">
+          <button type="button" onclick={() => { scanErr = ""; scanning = true; }} style="min-height:44px;padding:8px 18px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid {C.line};background:{C.card};color:{C.ink}">📷 Scan my QR code</button>
+          {#if scanErr}<p class="text-sm mt-2" style="color:{C.red}">{scanErr}</p>{/if}
+        </div>
       </Card>
     {:else if !sel}
       <Card style="{cardStyle};border-top:3px solid {C.gold}">
@@ -258,6 +281,10 @@
           placeholder="Type your name…"
           autofocus
         />
+        <div class="mt-4 text-center">
+          <button type="button" onclick={() => { scanErr = ""; scanning = true; }} style="min-height:44px;padding:8px 18px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid {C.line};background:{C.card};color:{C.ink}">📷 Scan my QR code</button>
+          {#if scanErr}<p class="text-sm mt-2" style="color:{C.red}">{scanErr}</p>{/if}
+        </div>
         <div class="grid gap-2 mt-3">
           {#each matches as g (g.id)}
             <button
@@ -396,3 +423,7 @@
     {/if}
   </div>
 </div>
+
+{#if scanning}
+  <QrScan onresult={onScan} onclose={() => (scanning = false)} />
+{/if}

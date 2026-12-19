@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "firebase": "^10.14.1",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.2/xlsx-0.20.2.tgz"
   },
   "devDependencies": {

@@ -7,6 +7,9 @@
   import Flourish from "../components/Flourish.svelte";
   import Pill from "../components/Pill.svelte";
   import { weddingDate } from "../lib/events.js";
+  import { weddingEvent, googleCalUrl, icsHref } from "../lib/calendar.js";
+  import { checkinPayload, qrPng } from "../lib/qr.js";
+  import QrCode from "../components/QrCode.svelte";
   import { C } from "../stores/theme.svelte.js";
   import { app } from "../stores/session.svelte.js";
   import { storage } from "../lib/storage.js";
@@ -125,6 +128,22 @@
     busy = false;
   }
 
+  // calendar entry and check-in code for the guest who said yes
+  const calEv = $derived(data && sel ? weddingEvent(data, sel.name) : null);
+  const timeStr = $derived(
+    /^\d{1,2}:\d{2}$/.test(settings.startTime || "")
+      ? new Date(`2000-01-01T${settings.startTime.padStart(5, "0")}`).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" })
+      : ""
+  );
+  function saveQr() {
+    const a = document.createElement("a");
+    a.href = qrPng(checkinPayload(app.wedding, sel.id), { name: sel.name, title: settings.couple || "Our Wedding", note: "Show this at check-in" });
+    a.download = `Check-in QR - ${sel.name}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
   // back to the form with the reply just sent, to change it
   function edit() {
     done = false;
@@ -177,7 +196,7 @@
       <Sprig corner="br" size={72} />
       <div class="text-xs uppercase tracking-widest mb-1" style="color:{C.gold}">❦ &nbsp;The Wedding of&nbsp; ❦</div>
       <h1 class="wb-serif" style="margin:0;font-size:clamp(28px,8vw,36px);font-weight:600;line-height:1.15">{settings.couple || "Our Wedding"}</h1>
-      <div class="text-sm mt-2" style="color:{C.muted}">{dateStr}</div>
+      <div class="text-sm mt-2" style="color:{C.muted}">{dateStr}{timeStr ? ` · ${timeStr}` : ""}</div>
       {#if settings.venueName}
         <div class="text-sm mt-1" style="color:{C.muted}">📍 {settings.venueName}</div>
       {/if}
@@ -227,6 +246,23 @@
           {/if}
         </div>
       {/if}
+      {#if coming === "yes"}
+        <div class="mt-4 p-4 text-center" style="background:{C.soft};border:1px solid {C.line};border-radius:12px">
+          <div class="text-sm font-semibold">Your check-in code</div>
+          <div class="flex justify-center mt-3"><QrCode text={checkinPayload(app.wedding, sel.id)} size={176} label="Check-in QR code for {sel.name}" /></div>
+          <p class="text-xs mt-2" style="color:{C.muted}">Show this at the door on the day. A screenshot works too.</p>
+          <div class="mt-3"><Btn kind="ghost" small onclick={saveQr}>⬇ Save QR image</Btn></div>
+        </div>
+        {#if calEv}
+          <div class="mt-3">
+            <div class="text-sm font-semibold mb-2 text-center">Add to your calendar</div>
+            <div class="flex gap-2">
+              <a class="wb-rsvp-cal" href={googleCalUrl(calEv)} target="_blank" rel="noreferrer" style="border-color:{C.line};background:{C.card};color:{C.ink}">Google Calendar</a>
+              <a class="wb-rsvp-cal" href={icsHref(calEv, `${app.wedding}-${sel.id}`)} download="wedding.ics" style="border-color:{C.line};background:{C.card};color:{C.ink}">Apple / Outlook</a>
+            </div>
+          </div>
+        {/if}
+      {/if}
       <div class="mt-5 grid gap-2">
         <Btn kind="ghost" onclick={edit}>✎ Change my reply</Btn>
         <button type="button" onclick={reset} class="text-sm" style="background:none;border:none;color:{C.muted};cursor:pointer;text-decoration:underline;padding:6px">Reply for someone else</button>
@@ -274,6 +310,9 @@
         </div>
         <Btn kind="ghost" small onclick={() => (sel = null)}>Not you?</Btn>
       </div>
+      {#if sel.rsvp === "yes"}
+        <button type="button" onclick={() => { coming = "yes"; done = true; }} class="text-sm mt-2" style="background:none;border:none;padding:4px 0;color:{C.green};cursor:pointer;font-weight:600">📱 Show my check-in code & calendar</button>
+      {/if}
 
       <div class="flex gap-2 mt-4">
         {@render choiceButton(coming === "yes", C.green, C.greenSoft, "🎉 I'll be there", () => (coming = "yes"))}
