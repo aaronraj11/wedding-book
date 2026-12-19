@@ -40,8 +40,10 @@
     } catch (e) {
       copied = "";
     }
-    setTimeout(() => (copied = ""), 1600);
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (copied = ""), 1600);
   }
+  let copyTimer;
   function addColor(p) {
     const c = newColor("#C8B8A6", "New colour");
     patchPal(p.id, { colors: [...p.colors, c] });
@@ -94,12 +96,15 @@
     if (!f) return;
     photoErr = "";
     reading = true;
+    const url = URL.createObjectURL(f);
     try {
-      const url = URL.createObjectURL(f);
       const img = new Image();
       await new Promise((res, rej) => {
         img.onload = res;
-        img.onerror = rej;
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          rej(new Error("bad image"));
+        };
         img.src = url;
       });
       // keep a working copy at most 600px wide for tap-to-pick
@@ -255,7 +260,7 @@
         {#if readonly}
           {#if p.note}<div class="text-sm mt-2" style="color:{C.muted};white-space:pre-wrap">{p.note}</div>{/if}
         {:else}
-          <textarea class="wb-input mt-3 w-full" rows="1" value={p.note} oninput={(e) => patchPal(p.id, { note: e.target.value })} placeholder="Notes: where each colour goes (drapes, bridesmaids, flowers…)" style="font-size:14px;resize:vertical"></textarea>
+          <textarea class="wb-input mt-3 w-full" rows="2" value={p.note} oninput={(e) => patchPal(p.id, { note: e.target.value })} placeholder="Notes: where each colour goes (drapes, bridesmaids, flowers…)" style="font-size:14px;resize:vertical"></textarea>
           <div class="flex gap-2 mt-2 items-center flex-wrap">
             <Btn kind={p.chosen ? "ghost" : "gold"} small onclick={() => choose(p.id)}>{p.chosen ? "Unmark chosen" : "★ Choose this palette"}</Btn>
             <div class="flex-1"></div>
