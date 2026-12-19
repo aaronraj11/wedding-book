@@ -77,6 +77,11 @@
     dietary = g.dietary || "";
     const names = membersOf(g).map((m) => m.name);
     selMembers = Array.isArray(g.confirmedMembers) ? g.confirmedMembers.filter((m) => names.includes(m)) : [...names];
+    // with named members, the count is whoever is ticked
+    if (names.length) {
+      pax = String(selMembers.length || 1);
+      babies = String(babyCount(membersOf(g).filter((m) => selMembers.includes(m.name))));
+    }
     memberDiets = Object.fromEntries(membersOf(g).map((m) => [m.name, m.diet || "non"]));
     vegCount = String(num(g.confirmedVeg) || 0);
     err = "";
@@ -142,7 +147,33 @@
   // press and hold.
   let qrFile = $state(null);
   let qrShow = $state(""); // image shown for press-and-hold
-  const qrOpts = $derived(sel ? { name: sel.name, title: settings.couple || "Our Wedding", note: "Show this at check-in" } : null);
+  // what the saved picture shows: who is coming and each person's meal
+  const qrOpts = $derived.by(() => {
+    if (!sel) return null;
+    let rows;
+    if (comingNames.length) {
+      rows = comingNames.map((m) =>
+        m.type === "baby"
+          ? { name: m.name, pref: "Baby, no meal", tone: "gold" }
+          : memberDiets[m.name] === "veg"
+            ? { name: m.name, pref: "Vegetarian", tone: "green" }
+            : { name: m.name, pref: "Regular meal", tone: "muted" }
+      );
+    } else {
+      const n = num(pax) || 1, b = num(babies), v = Math.min(num(vegCount), n);
+      rows = [{ name: "Seats", pref: String(n), tone: "muted" }];
+      if (v > 0) rows.push({ name: "Vegetarian meals", pref: String(v), tone: "green" });
+      if (b > 0) rows.push({ name: "Babies, no meal", pref: String(b), tone: "gold" });
+    }
+    return {
+      couple: settings.couple || "Our Wedding",
+      when: wDate ? dateStr + (timeStr ? ` · ${timeStr}` : "") : "",
+      venue: settings.venueName || "",
+      guest: sel.name,
+      rows,
+      notes: dietary.trim(),
+    };
+  });
   const qrName = $derived(sel ? `Check-in QR - ${sel.name}.png` : "");
   $effect(() => {
     qrFile = null;
@@ -164,7 +195,7 @@
         if (e && e.name === "AbortError") return; // they closed the sheet
       }
     }
-    const url = qrPng(checkinPayload(app.wedding, sel.id), qrOpts);
+    const url = await qrPng(checkinPayload(app.wedding, sel.id), qrOpts);
     if (!touch) {
       const a = document.createElement("a");
       a.href = url;
@@ -231,18 +262,18 @@
       <h1 class="wb-serif" style="margin:0;font-size:clamp(28px,8vw,36px);font-weight:600;line-height:1.15">{settings.couple || "Our Wedding"}</h1>
       <div class="text-sm mt-2" style="color:{C.muted}">{dateStr}{timeStr ? ` · ${timeStr}` : ""}</div>
       {#if settings.venueName}
-        <div class="text-sm mt-1" style="color:{C.muted}">📍 {settings.venueName}</div>
+        <div class="text-sm mt-1" style="color:{C.muted}">{settings.venueName}</div>
       {/if}
       {#if daysLeft !== null && daysLeft >= 0}
-        <div class="mt-3"><Pill tone="gold">{daysLeft === 0 ? "It's today! 🎉" : daysLeft === 1 ? "Tomorrow" : `${daysLeft} days to go`}</Pill></div>
+        <div class="mt-3"><Pill tone="gold">{daysLeft === 0 ? "It's today!" : daysLeft === 1 ? "Tomorrow" : `${daysLeft} days to go`}</Pill></div>
       {/if}
       {#if settings.venueMaps || settings.venueWaze}
         <div class="flex gap-2 justify-center mt-3 flex-wrap">
           {#if settings.venueMaps}
-            <a class="wb-rsvp-link" href={settings.venueMaps} target="_blank" rel="noreferrer" style="border-color:{C.line};background:{C.soft};color:{C.green}">🗺️ Google Maps</a>
+            <a class="wb-rsvp-link" href={settings.venueMaps} target="_blank" rel="noreferrer" style="border-color:{C.line};background:{C.soft};color:{C.green}">Google Maps</a>
           {/if}
           {#if settings.venueWaze}
-            <a class="wb-rsvp-link" href={settings.venueWaze} target="_blank" rel="noreferrer" style="border-color:{C.line};background:{C.soft};color:{C.green}">🚗 Waze</a>
+            <a class="wb-rsvp-link" href={settings.venueWaze} target="_blank" rel="noreferrer" style="border-color:{C.line};background:{C.soft};color:{C.green}">Waze</a>
           {/if}
         </div>
       {/if}
@@ -256,7 +287,14 @@
       <div class="text-center text-sm" style="color:{C.muted}">Loading…</div>
     {:else if done}
       <div class="text-center">
-        <div class="wb-bounce" style="font-size:40px;line-height:1">{coming === "yes" ? "🥂" : "💛"}</div>
+        <svg class="wb-bounce" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" style="display:block;margin:0 auto">
+          <circle cx="24" cy="24" r="22" fill={coming === "yes" ? C.greenSoft : C.goldSoft} stroke={coming === "yes" ? C.green : C.gold} stroke-width="1.5" />
+          {#if coming === "yes"}
+            <path d="M15 24.5l6 6 12-13" fill="none" stroke={C.green} stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          {:else}
+            <path d="M24 33s-9-5.6-9-11.4A4.8 4.8 0 0 1 24 19a4.8 4.8 0 0 1 9 2.6C33 27.4 24 33 24 33z" fill="none" stroke={C.gold} stroke-width="2" stroke-linejoin="round" />
+          {/if}
+        </svg>
         <h2 class="wb-serif" style="margin:10px 0 0;font-size:26px;font-weight:600">
           {coming === "yes" ? "See you there!" : "We'll miss you"}
         </h2>
@@ -268,7 +306,7 @@
         <div class="mt-4 grid gap-1 p-3 text-sm" style="background:{C.soft};border:1px solid {C.line};border-radius:12px">
           <div class="flex justify-between gap-3"><span style="color:{C.muted}">Invitation</span><b class="text-right">{sel.name}</b></div>
           {#if comingNames.length}
-            <div class="flex justify-between gap-3"><span style="color:{C.muted}">Coming</span><span class="text-right">{comingNames.map((m) => m.name + (m.type === "baby" ? " 👶" : (memberDiets[m.name] === "veg" ? " 🥗" : ""))).join(", ")}</span></div>
+            <div class="flex justify-between gap-3"><span style="color:{C.muted}">Coming</span><span class="text-right">{comingNames.map((m) => m.name + (m.type === "baby" ? " (baby)" : memberDiets[m.name] === "veg" ? " (vegetarian)" : "")).join(", ")}</span></div>
           {/if}
           <div class="flex justify-between gap-3"><span style="color:{C.muted}">Seats</span><b>{num(pax)}{num(babies) > 0 ? ` (incl. ${num(babies)} baby${num(babies) === 1 ? "" : "s"})` : ""}</b></div>
           {#if !comingNames.length && num(vegCount) > 0}
@@ -284,7 +322,7 @@
           <div class="text-sm font-semibold">Your check-in code</div>
           <div class="flex justify-center mt-3"><QrCode text={checkinPayload(app.wedding, sel.id)} size={176} label="Check-in QR code for {sel.name}" /></div>
           <p class="text-xs mt-2" style="color:{C.muted}">Show this at the door on the day. A screenshot works too.</p>
-          <div class="mt-3"><Btn kind="ghost" small onclick={saveQr}>⬇ Save QR image</Btn></div>
+          <div class="mt-3"><Btn kind="ghost" small onclick={saveQr}>Save QR image</Btn></div>
         </div>
         {#if calEv}
           <div class="mt-3">
@@ -297,7 +335,7 @@
         {/if}
       {/if}
       <div class="mt-5 grid gap-2">
-        <Btn kind="ghost" onclick={edit}>✎ Change my reply</Btn>
+        <Btn kind="ghost" onclick={edit}>Change my reply</Btn>
         <button type="button" onclick={reset} class="text-sm" style="background:none;border:none;color:{C.muted};cursor:pointer;text-decoration:underline;padding:6px">Reply for someone else</button>
       </div>
     {:else if !sel}
@@ -344,11 +382,11 @@
         <Btn kind="ghost" small onclick={() => (sel = null)}>Not you?</Btn>
       </div>
       {#if sel.rsvp === "yes"}
-        <button type="button" onclick={() => { coming = "yes"; done = true; }} class="text-sm mt-2" style="background:none;border:none;padding:4px 0;color:{C.green};cursor:pointer;font-weight:600">📱 Show my check-in code & calendar</button>
+        <button type="button" onclick={() => { coming = "yes"; done = true; }} class="text-sm mt-2" style="background:none;border:none;padding:4px 0;color:{C.green};cursor:pointer;font-weight:600">Show my check-in code and calendar</button>
       {/if}
 
       <div class="flex gap-2 mt-4">
-        {@render choiceButton(coming === "yes", C.green, C.greenSoft, "🎉 I'll be there", () => (coming = "yes"))}
+        {@render choiceButton(coming === "yes", C.green, C.greenSoft, "I'll be there", () => (coming = "yes"))}
         {@render choiceButton(coming === "no", C.red, C.redSoft, "Can't make it", () => (coming = "no"))}
       </div>
 
@@ -367,7 +405,7 @@
                     onclick={() => toggleSelMember(m, on)}
                     style="min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid {on ? C.green : C.line};background:{on ? C.greenSoft : C.card};color:{on ? C.green : C.muted};text-decoration:{on ? 'none' : 'line-through'}"
                   >
-                    {on ? "✓ " : ""}{m.name}{m.type === "baby" ? " 👶" : ""}
+                    {on ? "✓ " : ""}{m.name}{m.type === "baby" ? " (baby)" : ""}
                   </button>
                 {/each}
               </div>
@@ -381,7 +419,7 @@
                     <div class="wb-rsvp-step" style="border-color:{C.line}">
                       <span class="text-sm min-w-0 truncate">{m.name}</span>
                       <div class="flex gap-1 flex-shrink-0">
-                        {#each [["non", "Regular"], ["veg", "Veg 🥗"]] as [k, label] (k)}
+                        {#each [["non", "Regular"], ["veg", "Vegetarian"]] as [k, label] (k)}
                           {@const on = (memberDiets[m.name] || "non") === k}
                           <button
                             type="button"
@@ -401,8 +439,8 @@
           {:else}
             <div class="grid gap-2">
               {@render stepper("People coming", pax, (v) => (pax = v), 1, num(sel.invitedPax) || Infinity)}
-              {@render stepper("Babies 👶", babies, (v) => (babies = v), 0, Math.max(0, num(pax) - 1))}
-              {@render stepper("Veg meals 🥗", vegCount, (v) => (vegCount = v), 0, num(pax) || 1)}
+              {@render stepper("Babies", babies, (v) => (babies = v), 0, Math.max(0, num(pax) - 1))}
+              {@render stepper("Vegetarian meals", vegCount, (v) => (vegCount = v), 0, num(pax) || 1)}
               <p class="text-xs" style="color:{C.muted}">Babies get a seat but no meal.</p>
             </div>
           {/if}
@@ -429,7 +467,7 @@
           disabled={submitDisabled}
           style="width:100%;min-height:50px;padding:12px 16px;border-radius:999px;font-size:16px;font-weight:700;border:1px solid transparent;cursor:{submitDisabled ? 'not-allowed' : 'pointer'};opacity:{submitDisabled ? 0.5 : 1};background:{C.gold};color:{C.onGold};transition:opacity .15s"
         >
-          {busy ? "Sending…" : "Send reply 💌"}
+          {busy ? "Sending…" : "Send reply"}
         </button>
       </div>
     {/if}
