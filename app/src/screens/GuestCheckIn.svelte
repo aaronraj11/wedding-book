@@ -16,6 +16,7 @@
   import Field from "../components/Field.svelte";
   import QrScan from "../components/QrScan.svelte";
   import { readPayload } from "../lib/qr.js";
+  import { weddingDate } from "../lib/events.js";
 
   let { onBack, locked } = $props();
 
@@ -35,15 +36,19 @@
   const step = $derived(!data ? "load" : done ? "done" : !sel ? "find" : "form");
   let err = $state("");
 
+  // the kiosk stays open all evening: reload the guest book after each
+  // check-in and before giving up on a scanned code, so guests added or
+  // checked in elsewhere since it opened are found
+  async function load() {
+    try {
+      const r = await storage.get(DATA_KEY(app.wedding), true);
+      data = r && r.value ? JSON.parse(r.value) : { ...EMPTY };
+    } catch (e) {
+      if (!data) data = { ...EMPTY };
+    }
+  }
   $effect(() => {
-    (async () => {
-      try {
-        const r = await storage.get(DATA_KEY(app.wedding), true);
-        data = r && r.value ? JSON.parse(r.value) : { ...EMPTY };
-      } catch (e) {
-        data = { ...EMPTY };
-      }
-    })();
+    load();
   });
 
   const settings = $derived((data && data.settings) || {});
@@ -55,15 +60,15 @@
           .filter(
             (g) =>
               (!side || g.side === side) &&
-              (g.name.toLowerCase().includes(q) || membersOf(g).some((m) => m.name.toLowerCase().includes(q)))
+              ((g.name || "").toLowerCase().includes(q) || membersOf(g).some((m) => m.name.toLowerCase().includes(q)))
           )
           .slice(0, 8)
       : []
   );
 
   const dateStr = $derived(
-    settings.date
-      ? new Date(settings.date).toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    data && weddingDate(data)
+      ? new Date(weddingDate(data) + "T00:00").toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
       : ""
   );
 
@@ -88,10 +93,14 @@
   // QR from the guest's RSVP: jump straight to their invitation
   let scanning = $state(false);
   let scanErr = $state("");
-  function onScan(text) {
+  async function onScan(text) {
     scanning = false;
     const r = readPayload(text, app.wedding);
-    const g = r.guestId && guests.find((x) => x.id === r.guestId);
+    let g = r.guestId && guests.find((x) => x.id === r.guestId);
+    if (r.guestId && !g) {
+      await load();
+      g = guests.find((x) => x.id === r.guestId);
+    }
     if (!g) {
       scanErr = r.error || "We couldn't find that invitation. Please type your name instead.";
       return;
@@ -152,6 +161,7 @@
     err = "";
     side = null;
     scanErr = "";
+    load();
   }
 
   // each side has their own QR; the shared one from before acts as a fallback

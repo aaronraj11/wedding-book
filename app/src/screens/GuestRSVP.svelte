@@ -36,15 +36,16 @@
   const step = $derived(!data ? "load" : done ? "done" : !sel ? "find" : "form");
   let err = $state("");
 
+  async function load() {
+    try {
+      const r = await storage.get(DATA_KEY(app.wedding), true);
+      data = r && r.value ? JSON.parse(r.value) : { ...EMPTY };
+    } catch (e) {
+      if (!data) data = { ...EMPTY };
+    }
+  }
   $effect(() => {
-    (async () => {
-      try {
-        const r = await storage.get(DATA_KEY(app.wedding), true);
-        data = r && r.value ? JSON.parse(r.value) : { ...EMPTY };
-      } catch (e) {
-        data = { ...EMPTY };
-      }
-    })();
+    load();
   });
 
   const settings = $derived((data && data.settings) || {});
@@ -58,7 +59,7 @@
   const matches = $derived(
     q.length >= 3
       ? guests
-          .filter((g) => g.name.toLowerCase().includes(q) || membersOf(g).some((m) => m.name.toLowerCase().includes(q)))
+          .filter((g) => (g.name || "").toLowerCase().includes(q) || membersOf(g).some((m) => m.name.toLowerCase().includes(q)))
           .slice(0, 8)
       : []
   );
@@ -66,10 +67,10 @@
   const wDate = $derived(data ? weddingDate(data) : "");
   const dateStr = $derived(
     wDate
-      ? new Date(wDate).toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      ? new Date(wDate + "T00:00").toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
       : "Date to be announced"
   );
-  const daysLeft = $derived(wDate ? Math.round((new Date(wDate) - new Date(new Date().toDateString())) / 86400000) : null);
+  const daysLeft = $derived(wDate ? Math.round((new Date(wDate + "T00:00") - new Date(new Date().toDateString())) / 86400000) : null);
   // who is coming, for the thank-you summary
   const comingNames = $derived(sel ? membersOf(sel).filter((m) => selMembers.includes(m.name)) : []);
   const step1 = (v, d, min = 0, max = Infinity) => String(Math.max(min, Math.min(max, num(v) + d)));
@@ -103,6 +104,7 @@
     if (!sel || !coming) return;
     busy = true;
     err = "";
+    let saved = null;
     try {
       // atomic read-modify-write on the latest shared data, so a planner editing at
       // the same moment doesn't lose their change (and neither does this guest)
@@ -128,9 +130,15 @@
               : { ...g, rsvp: "no", confirmedPax: "", confirmedBabies: "", rsvpAt: Date.now() }
             : g
         );
+        saved = fresh.guests.find((g) => g.id === sel.id) || null;
         return JSON.stringify(fresh);
       });
-      sel = { ...sel, rsvp: coming };
+      // keep this page's copy in step, so finding the same name again shows
+      // the reply just sent rather than the one from when the page opened
+      if (saved) {
+        data = { ...data, guests: guests.map((g) => (g.id === saved.id ? saved : g)) };
+        sel = saved;
+      } else sel = { ...sel, rsvp: coming };
       done = true;
     } catch (e) {
       err = "Couldn't save your reply. Please try again, or message the couple directly.";
