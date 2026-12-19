@@ -13,7 +13,6 @@
   import { num, RM } from "../lib/utils.js";
   import { membersOf, babyCount } from "../lib/guests.js";
   import Btn from "../components/Btn.svelte";
-  import Field from "../components/Field.svelte";
   import QrScan from "../components/QrScan.svelte";
   import { readPayload } from "../lib/qr.js";
   import { weddingDate } from "../lib/events.js";
@@ -195,7 +194,7 @@
 
 {#snippet scanButton()}
   <div class="mt-4 text-center">
-    <button type="button" onclick={() => { scanErr = ""; scanning = true; }} style="min-height:44px;padding:8px 18px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid {C.line};background:{C.soft};color:{C.ink}">📷 Scan my QR code</button>
+    <button type="button" onclick={() => { scanErr = ""; scanning = true; }} style="min-height:44px;padding:8px 18px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid {C.line};background:{C.soft};color:{C.ink}">Scan my QR code</button>
     {#if scanErr}<p class="text-sm mt-2" style="color:{C.red}">{scanErr}</p>{/if}
   </div>
 {/snippet}
@@ -209,12 +208,12 @@
         style="max-width:260px;width:100%;border-radius:12px;border:1px solid {C.line};margin:0 auto;background:#fff;padding:8px"
       />
       <p class="text-xs mt-2" style="color:{C.muted}">
-        Scan with your banking app to transfer{num(amount) > 0 ? ` ${RM(amount)}` : ""} to the {side === "groom" ? "groom" : "bride"}. Thank you! 💛
+        Scan with your banking app to transfer{num(amount) > 0 ? ` ${RM(amount)}` : ""} to the {side === "groom" ? "groom" : "bride"}. Thank you!
       </p>
     </div>
   {:else}
     <p class="text-sm mt-3" style="color:{C.gold}">
-      The QR code isn't set up yet. The ushers can help, or you can give cash at the gift box. 💛
+      The QR code isn't set up yet. The ushers can help, or you can give cash at the gift box.
     </p>
   {/if}
 {/snippet}
@@ -241,26 +240,29 @@
       <div class="text-center text-sm" style="color:{C.muted}">Loading the guest book…</div>
     {:else if done}
       <div class="text-center">
-        <div class="wb-bounce" style="font-size:40px;line-height:1">🎉</div>
+        <svg class="wb-bounce" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" style="display:block;margin:0 auto">
+          <circle cx="24" cy="24" r="22" fill={C.greenSoft} stroke={C.green} stroke-width="1.5" />
+          <path d="M15 24.5l6 6 12-13" fill="none" stroke={C.green} stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
         <h2 class="wb-serif" style="margin:10px 0 0;font-size:26px;font-weight:600">You're checked in!</h2>
         <p class="text-sm mt-1" style="color:{C.muted}">
-          {sel.name} · {num(pax)} pax{num(babies) > 0 ? ` (${num(babies)} 👶)` : ""}{giftIntent === "yes" && num(amount) > 0
+          {sel.name} · {num(pax)} pax{num(babies) > 0 ? ` (incl. ${num(babies)} baby${num(babies) === 1 ? "" : "s"})` : ""}{giftIntent === "yes" && num(amount) > 0
             ? ` · gift ${RM(amount)} (${method === "qr" ? "QR" : "cash"})`
             : ""}
         </p>
       </div>
       <div class="mt-4 p-3" style="background:{C.goldSoft};border:1px solid {C.gold};border-radius:12px">
         <div class="text-sm font-semibold" style="color:{C.gold}">
-          🎗️ Please collect {num(pax) > 1 ? `your ${num(pax)} wrist bands` : "your wrist band"} from the usher
+          Please collect {num(pax) > 1 ? `your ${num(pax)} wrist bands` : "your wrist band"} from the usher
         </div>
         <div class="text-xs mt-1" style="color:{C.muted}">Wrist bands are needed to enter the hall, one per person.</div>
       </div>
       {#if giftIntent === "yes" && method === "qr"}
         {@render qrBlock()}
       {/if}
-      <p class="text-sm mt-3 text-center" style="color:{C.muted}">Enjoy the celebration! 🥂</p>
+      <p class="text-sm mt-3 text-center" style="color:{C.muted}">Enjoy the celebration!</p>
       <div class="mt-4 grid">
-        <Btn onclick={reset}>✓ Done</Btn>
+        <Btn onclick={reset}>Done</Btn>
       </div>
     {:else if !side}
       <h2 class="wb-serif text-center" style="margin:0;font-size:24px;font-weight:600">Whose guest are you?</h2>
@@ -270,14 +272,14 @@
           onclick={() => (side = "bride")}
           style="flex:1;min-height:64px;padding:12px 10px;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;border:1.5px solid {C.gold};background:{C.goldSoft};color:{C.gold}"
         >
-          🌸 Bride's guest
+          Bride's guest
         </button>
         <button
           type="button"
           onclick={() => (side = "groom")}
           style="flex:1;min-height:64px;padding:12px 10px;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer;border:1.5px solid {C.green};background:{C.greenSoft};color:{C.green}"
         >
-          🤵 Groom's guest
+          Groom's guest
         </button>
       </div>
       <p class="text-xs text-center mt-3" style="color:{C.muted}">Not sure? Pick the side that invited you. The ushers can help.</p>
@@ -306,7 +308,7 @@
             <span class="flex-1 min-w-0">
               <span class="font-semibold block truncate">{g.name}</span>
               {#if via}<span class="text-xs block" style="color:{C.muted}">{via.name} is in this invitation</span>{/if}
-              {#if g.checkedInAt}<span class="text-xs block" style="color:{C.green}">Already checked in ✓</span>{/if}
+              {#if g.checkedInAt}<span class="text-xs block" style="color:{C.green}">Already checked in</span>{/if}
             </span>
             <span style="color:{C.muted};font-size:20px">›</span>
           </button>
@@ -353,22 +355,22 @@
                 onclick={() => toggleChecked(m, on)}
                 style="min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid {on ? C.green : C.line};background:{on ? C.greenSoft : C.card};color:{on ? C.green : C.muted};text-decoration:{on ? 'none' : 'line-through'}"
               >
-                {on ? "✓ " : ""}{m.name}{m.type === "baby" ? " 👶" : ""}
+                {on ? "✓ " : ""}{m.name}{m.type === "baby" ? " (baby)" : ""}
               </button>
             {/each}
           </div>
-          <p class="text-xs mt-2" style="color:{C.muted}">Tap a name if they couldn't come. {checkedMembers.length} here{num(babies) > 0 ? `, incl. ${num(babies)} 👶` : ""}.</p>
+          <p class="text-xs mt-2" style="color:{C.muted}">Tap a name if they couldn't come. {checkedMembers.length} here{num(babies) > 0 ? `, incl. ${num(babies)} baby${num(babies) === 1 ? "" : "s"}` : ""}.</p>
         </div>
       {:else}
         <div class="mt-5 grid gap-2">
           {@render stepper("People here", pax, (v) => (pax = v), 1, Infinity)}
-          {@render stepper("Babies 👶", babies, (v) => (babies = v), 0, Math.max(0, num(pax) - 1))}
+          {@render stepper("Babies", babies, (v) => (babies = v), 0, Math.max(0, num(pax) - 1))}
           <p class="text-xs" style="color:{C.muted}">Babies get a seat but no meal.</p>
         </div>
       {/if}
 
       <div class="mt-5">
-        <div class="text-sm font-semibold mb-2">Would you like to give the couple a monetary gift? 💝</div>
+        <div class="text-sm font-semibold mb-2">Would you like to give the couple a monetary gift?</div>
         <div class="flex gap-2">
           {@render choiceButton(giftIntent === "yes", "Yes", () => (giftIntent = "yes"))}
           {@render choiceButton(giftIntent === "no", "No", () => (giftIntent = "no"))}
@@ -379,13 +381,12 @@
         <div class="mt-5" in:rise={{ y: 8, duration: 260 }}>
           <div class="text-sm font-semibold mb-2">How would you like to give?</div>
           <div class="flex gap-2">
-            {@render choiceButton(method === "cash", "💵 Cash", () => (method = "cash"))}
-            {@render choiceButton(method === "qr", "📱 QR transfer", () => (method = "qr"))}
+            {@render choiceButton(method === "cash", "Cash", () => (method = "cash"))}
+            {@render choiceButton(method === "qr", "QR transfer", () => (method = "qr"))}
           </div>
           <div class="mt-3">
-            <Field label="Amount (RM)">
-              <input class="wb-input" style="width:160px;border-radius:12px" type="number" inputmode="numeric" min="0" bind:value={amount} placeholder="e.g. 200" />
-            </Field>
+            <label class="text-sm font-semibold mb-2 block" for="ci-amount">Amount (RM)</label>
+            <input id="ci-amount" class="wb-input" style="width:160px;border-radius:12px" type="number" inputmode="numeric" min="0" bind:value={amount} placeholder="e.g. 200" />
           </div>
           {#if method === "qr"}
             {@render qrBlock()}
@@ -403,7 +404,7 @@
           disabled={submitDisabled}
           style="width:100%;min-height:50px;padding:12px 16px;border-radius:999px;font-size:16px;font-weight:700;border:1px solid transparent;cursor:{submitDisabled ? 'not-allowed' : 'pointer'};opacity:{submitDisabled ? 0.5 : 1};background:{C.gold};color:{C.onGold};transition:opacity .15s"
         >
-          {busy ? "Saving…" : "Check in ✓"}
+          {busy ? "Saving…" : "Check in"}
         </button>
       </div>
     {/if}
