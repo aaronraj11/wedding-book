@@ -22,6 +22,7 @@ export const AREAS = [
   { key: "gifts", label: "Gift money", short: "Gifts" },
   { key: "budget", label: "Budget", short: "Budget" },
   { key: "catering", label: "Catering", short: "Catering" },
+  { key: "palette", label: "Colour palette", short: "Colours" },
   { key: "todos", label: "To-dos", short: "To-dos" },
   { key: "team", label: "Team", short: "Team" },
   { key: "runsheet", label: "Run sheet", short: "Run sheet" },
@@ -39,14 +40,14 @@ export const TEMPLATES = {
   accountant: { label: "Side accountant", perms: { ...all("none"), guests: "edit", gifts: "edit", dayof: "view" } },
   coordinator: {
     label: "Coordinator",
-    perms: { ...all("none"), guests: "view", catering: "view", todos: "edit", team: "edit", runsheet: "edit", dayof: "edit" },
+    perms: { ...all("none"), guests: "view", catering: "view", palette: "view", todos: "edit", team: "edit", runsheet: "edit", dayof: "edit" },
   },
   manager: {
     label: "Manager",
-    perms: { ...all("none"), guests: "edit", catering: "edit", todos: "edit", team: "edit", runsheet: "edit", dayof: "edit" },
+    perms: { ...all("none"), guests: "edit", catering: "edit", palette: "edit", todos: "edit", team: "edit", runsheet: "edit", dayof: "edit" },
   },
   usher: { label: "Usher", perms: { ...all("none"), runsheet: "view", dayof: "edit" } },
-  viewer: { label: "Family viewer", perms: { ...all("none"), guests: "view", team: "view", runsheet: "view" } },
+  viewer: { label: "Family viewer", perms: { ...all("none"), guests: "view", team: "view", runsheet: "view", palette: "view" } },
 };
 export const TEMPLATE_KEYS = Object.keys(TEMPLATES);
 export const templateLabel = (t) => (TEMPLATES[t] ? TEMPLATES[t].label : "Custom access");
@@ -56,7 +57,7 @@ export const INVITE_DAYS = 7;
 // ---- permission checks -------------------------------------------------------
 // Areas added after people were set up have no stored level yet: it follows the
 // person's role, or for custom access the closest older area.
-const LATER_AREAS = { runsheet: "team" };
+const LATER_AREAS = { runsheet: "team", palette: "catering" };
 function laterLevel(person, area) {
   const t = TEMPLATES[person.template];
   if (t) return t.perms[area] || "none";

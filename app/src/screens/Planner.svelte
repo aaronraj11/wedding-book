@@ -27,6 +27,7 @@
   import Todos from "../tabs/Todos.svelte";
   import Team from "../tabs/Team.svelte";
   import RunSheet from "../tabs/RunSheet.svelte";
+  import Palette from "../tabs/Palette.svelte";
   import { sheetFor, toMin, fmtTime, todayISO } from "../lib/runsheet.js";
   import Gifts from "../tabs/Gifts.svelte";
   import DayOf from "../tabs/DayOf.svelte";
@@ -135,11 +136,20 @@
       todos: [overdue > 0 ? `${overdue} overdue` : `${todos.filter((t) => !t.done).length} open`, `${todos.filter((t) => t.done).length} of ${todos.length} done`],
       team: [`${roles.filter((r) => (r.person || "").trim()).length} / ${roles.length}`, "roles filled"],
       runsheet: runsheetStat(d),
+      palette: paletteStat(d),
       dayof: [`${arrived} arrived`, `of ${pool.filter((g) => g.rsvp === "yes").length} attending invites`],
       data: ["Backup", "export, restore, gift QR codes"],
       people: [`${activePeople} ${activePeople === 1 ? "person" : "people"}`, pending > 0 ? `${pending} invite${pending === 1 ? "" : "s"} pending` : "PINs and access"],
     };
   });
+
+  // colour palette tile: the chosen palette's swatches, else how many options
+  function paletteStat(d) {
+    const pals = d.palettes || [];
+    const chosen = pals.find((p) => p.chosen);
+    if (chosen) return [chosen.name || "Chosen", "★ chosen palette"];
+    return [`${pals.length} ${pals.length === 1 ? "option" : "options"}`, pals.length ? "none chosen yet" : "pick your wedding colours"];
+  }
 
   // run sheet tile: today's next item on an event day, else how much is planned
   function runsheetStat(d) {
@@ -282,6 +292,12 @@
               </span>
               <span style="font-size:clamp(18px,5vw,22px);font-weight:600;color:{C.green};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">{st[0]}</span>
               <span class="text-xs" style="color:{C.muted}">{st[1]}{side && (a.key === "guests" || a.key === "gifts" || a.key === "dayof") ? ` · ${side}'s side` : ""}</span>
+              {#if a.key === "palette"}
+                {@const pal = (wd.data.palettes || []).find((x) => x.chosen) || (wd.data.palettes || [])[0]}
+                {#if pal && pal.colors.length}
+                  <span class="wb-tilestrip" aria-hidden="true">{#each pal.colors as c (c.id)}<span style="background:{c.hex}"></span>{/each}</span>
+                {/if}
+              {/if}
             </button>
           {/each}
         </div>
@@ -318,6 +334,8 @@
         <Catering readonly={ro("catering")} />
       {:else if view === "budget"}
         <Budget {stats} readonly={ro("budget")} />
+      {:else if view === "palette"}
+        <Palette readonly={ro("palette")} />
       {:else if view === "runsheet"}
         <RunSheet readonly={ro("runsheet")} />
       {:else if view === "todos"}

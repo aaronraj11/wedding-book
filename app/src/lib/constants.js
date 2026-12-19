@@ -66,6 +66,7 @@ export const EMPTY = {
   todos: [],
   team: [],
   runsheet: [],
+  palettes: [],
   trash: [],
   bufferPct: 10,
   budgetTarget: "",
