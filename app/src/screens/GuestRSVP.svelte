@@ -8,7 +8,7 @@
   import Pill from "../components/Pill.svelte";
   import { weddingDate } from "../lib/events.js";
   import { weddingEvent, googleCalUrl, icsHref } from "../lib/calendar.js";
-  import { checkinPayload, qrPng } from "../lib/qr.js";
+  import { checkinPayload, qrPng, qrBlob } from "../lib/qr.js";
   import QrCode from "../components/QrCode.svelte";
   import { C } from "../stores/theme.svelte.js";
   import { app } from "../stores/session.svelte.js";
@@ -135,13 +135,46 @@
       ? new Date(`2000-01-01T${settings.startTime.padStart(5, "0")}`).toLocaleTimeString("en-MY", { hour: "numeric", minute: "2-digit" })
       : ""
   );
-  function saveQr() {
-    const a = document.createElement("a");
-    a.href = qrPng(checkinPayload(app.wedding, sel.id), { name: sel.name, title: settings.couple || "Our Wedding", note: "Show this at check-in" });
-    a.download = `Check-in QR - ${sel.name}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+  // Saving the QR. Phones get the share sheet ("Save Image" / "Save to
+  // Photos"); the file is made ahead of the tap because iPhones refuse a
+  // share that starts after a delay. Computers download it. Anything that
+  // can't do either (e.g. WhatsApp's built-in browser) shows the image to
+  // press and hold.
+  let qrFile = $state(null);
+  let qrShow = $state(""); // image shown for press-and-hold
+  const qrOpts = $derived(sel ? { name: sel.name, title: settings.couple || "Our Wedding", note: "Show this at check-in" } : null);
+  const qrName = $derived(sel ? `Check-in QR - ${sel.name}.png` : "");
+  $effect(() => {
+    qrFile = null;
+    if (!done || coming !== "yes" || !sel) return;
+    let live = true;
+    qrBlob(checkinPayload(app.wedding, sel.id), qrOpts).then((b) => {
+      if (live && b) qrFile = new File([b], qrName, { type: "image/png" });
+    });
+    return () => (live = false);
+  });
+  const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  async function saveQr() {
+    const file = qrFile;
+    if (touch && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: qrName });
+        return;
+      } catch (e) {
+        if (e && e.name === "AbortError") return; // they closed the sheet
+      }
+    }
+    const url = qrPng(checkinPayload(app.wedding, sel.id), qrOpts);
+    if (!touch) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = qrName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return;
+    }
+    qrShow = url;
   }
 
   // back to the form with the reply just sent, to change it
@@ -412,3 +445,14 @@
     {/if}
   </div>
 </div>
+
+{#if qrShow}
+  <div class="wb-scan" role="dialog" aria-modal="true" aria-label="Your check-in QR image">
+    <div class="wb-scan-box text-center" style="background:{C.card};border:1px solid {C.line};color:{C.ink}">
+      <div class="wb-serif" style="font-size:20px;font-weight:600">Save your check-in code</div>
+      <p class="text-sm mt-1 mb-3" style="color:{C.muted}">Press and hold the picture, then choose <b>Save</b> or <b>Add to Photos</b>. A screenshot works too.</p>
+      <img src={qrShow} alt="Check-in QR code for {sel ? sel.name : 'you'}" style="width:100%;max-width:300px;margin:0 auto;border-radius:12px;border:1px solid {C.line};-webkit-touch-callout:default" />
+      <div class="mt-4"><Btn kind="ghost" onclick={() => (qrShow = "")}>Close</Btn></div>
+    </div>
+  </div>
+{/if}

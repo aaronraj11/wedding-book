@@ -28,7 +28,7 @@ export function qrPath(text) {
 }
 
 // a shareable PNG: the code with the couple's names and the guest's name under it
-export function qrPng(text, { title = "", name = "", note = "" } = {}) {
+export function qrCanvas(text, { title = "", name = "", note = "" } = {}) {
   const { n, dark } = qrMatrix(text);
   const cell = 12, quiet = 4, W = (n + quiet * 2) * cell, H = W + 150;
   const cv = document.createElement("canvas");
@@ -47,5 +47,7 @@ export function qrPng(text, { title = "", name = "", note = "" } = {}) {
   x.fillText(title, W / 2, W + 72, W - 40);
   x.font = "20px sans-serif";
   x.fillText(note, W / 2, W + 110, W - 40);
-  return cv.toDataURL("image/png");
+  return cv;
 }
+export const qrPng = (text, opts) => qrCanvas(text, opts).toDataURL("image/png");
+export const qrBlob = (text, opts) => new Promise((res) => qrCanvas(text, opts).toBlob(res, "image/png"));
