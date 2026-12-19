@@ -487,3 +487,11 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 @media (min-width: 640px) { .wb-swatches { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .wb-swname { font-size: 12.5px; } .wb-swhex { font-size: 11px; } }
 .wb-tilestrip { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 4px; max-width: 160px; }
 .wb-tilestrip > span { flex: 1; }
+
+/* guest RSVP: stepper rows and venue links */
+.wb-rsvp-step { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid; border-radius: 12px; }
+.wb-rsvp-pm { width: 38px; height: 38px; border-radius: 999px; border: 1px solid; font-size: 20px; line-height: 1; cursor: pointer; }
+.wb-rsvp-pm:disabled { opacity: .35; cursor: default; }
+.wb-rsvp-num { width: 44px; text-align: center; font-size: 16px; font-weight: 600; background: transparent; border: 0; outline: none; -moz-appearance: textfield; }
+.wb-rsvp-num::-webkit-outer-spin-button, .wb-rsvp-num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.wb-rsvp-link { padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid; }

@@ -4,6 +4,9 @@
   import Petals from "../components/Petals.svelte";
   import SideDecor from "../components/SideDecor.svelte";
   import Sprig from "../components/Sprig.svelte";
+  import Flourish from "../components/Flourish.svelte";
+  import Pill from "../components/Pill.svelte";
+  import { weddingDate } from "../lib/events.js";
   import { C } from "../stores/theme.svelte.js";
   import { app } from "../stores/session.svelte.js";
   import { storage } from "../lib/storage.js";
@@ -11,9 +14,6 @@
   import { num } from "../lib/utils.js";
   import { membersOf, babyCount } from "../lib/guests.js";
   import Btn from "../components/Btn.svelte";
-  import Card from "../components/Card.svelte";
-  import Field from "../components/Field.svelte";
-  import Ornaments from "../components/Ornaments.svelte";
 
   let { onBack, locked } = $props();
 
@@ -48,18 +48,23 @@
   const guests = $derived((data && data.guests) || []);
   const q = $derived(search.trim().toLowerCase());
   const matches = $derived(
-    q.length >= 2
+    q.length >= 3
       ? guests
           .filter((g) => g.name.toLowerCase().includes(q) || membersOf(g).some((m) => m.name.toLowerCase().includes(q)))
           .slice(0, 8)
       : []
   );
 
+  const wDate = $derived(data ? weddingDate(data) : "");
   const dateStr = $derived(
-    settings.date
-      ? new Date(settings.date).toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-      : "(date to be announced)"
+    wDate
+      ? new Date(wDate).toLocaleDateString("en-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      : "Date to be announced"
   );
+  const daysLeft = $derived(wDate ? Math.round((new Date(wDate) - new Date(new Date().toDateString())) / 86400000) : null);
+  // who is coming, for the thank-you summary
+  const comingNames = $derived(sel ? membersOf(sel).filter((m) => selMembers.includes(m.name)) : []);
+  const step1 = (v, d, min = 0, max = Infinity) => String(Math.max(min, Math.min(max, num(v) + d)));
 
   function pick(g) {
     sel = g;
@@ -112,11 +117,18 @@
         );
         return JSON.stringify(fresh);
       });
+      sel = { ...sel, rsvp: coming };
       done = true;
     } catch (e) {
-      err = "Couldn't save your reply — please try again, or message the couple directly.";
+      err = "Couldn't save your reply. Please try again, or message the couple directly.";
     }
     busy = false;
+  }
+
+  // back to the form with the reply just sent, to change it
+  function edit() {
+    done = false;
+    err = "";
   }
 
   function reset() {
@@ -130,233 +142,231 @@
     err = "";
   }
 
-  const cardStyle = "border-radius:18px;padding:24px;box-shadow:0 16px 48px rgba(34,48,31,.12)";
   const submitDisabled = $derived(busy || !coming || (coming === "yes" && !num(pax)));
 </script>
 
 {#snippet choiceButton(active, tone, toneSoft, label, action)}
   <button
+    type="button"
     onclick={action}
-    style="flex:1 1 auto;padding:13px 20px;border-radius:14px;font-weight:600;font-size:15px;cursor:pointer;border:1.5px solid {active ? tone : C.line};background:{active ? toneSoft : C.card};color:{active ? tone : C.muted};transition:all .15s"
+    aria-pressed={active}
+    style="flex:1 1 0;min-height:48px;padding:10px 14px;border-radius:999px;font-weight:600;font-size:15px;cursor:pointer;border:1.5px solid {active ? tone : C.line};background:{active ? toneSoft : C.card};color:{active ? tone : C.ink};transition:all .15s"
   >
     {label}
   </button>
 {/snippet}
 
-<div class="min-h-screen flex items-center justify-center px-4 py-10" style="background:{C.ivory};color:{C.ink};isolation:isolate">
+{#snippet stepper(label, value, set, min, max)}
+  <div class="wb-rsvp-step" style="border-color:{C.line}">
+    <span class="text-sm">{label}</span>
+    <div class="flex items-center gap-1">
+      <button type="button" class="wb-rsvp-pm" aria-label="One less: {label}" disabled={num(value) <= min} onclick={() => set(step1(value, -1, min, max))} style="border-color:{C.line};background:{C.card};color:{C.ink}">−</button>
+      <input class="wb-rsvp-num" type="number" inputmode="numeric" min={min} max={max === Infinity ? undefined : max} aria-label={label} value={value} oninput={(e) => set(e.target.value)} style="color:{C.ink}" />
+      <button type="button" class="wb-rsvp-pm" aria-label="One more: {label}" disabled={num(value) >= max} onclick={() => set(step1(value, 1, min, max))} style="border-color:{C.line};background:{C.card};color:{C.ink}">+</button>
+    </div>
+  </div>
+{/snippet}
+
+<div class="min-h-screen px-3 py-6 sm:py-10" style="background:{C.ivory};color:{C.ink};isolation:isolate">
   <Petals />
   <SideDecor />
-  <Ornaments />
-  <div class="w-full max-w-md" style="position:relative;z-index:1">
-    <div class="text-center mb-7 relative" style="isolation:isolate;padding-top:8px">
-      <Sprig corner="tl" size={86} />
-      <Sprig corner="tr" size={86} />
-      <div style="color:{C.gold};font-size:20px;letter-spacing:8px">✿&nbsp;❦&nbsp;✿</div>
-      <div class="text-xs uppercase mt-3" style="color:{C.muted};letter-spacing:5px">The wedding of</div>
-      <div class="wb-serif" style="font-size:40px;font-weight:700;line-height:1.15;color:{C.ink}">
-        {settings.couple || "Our Wedding"}
-      </div>
-      <div class="flex items-center justify-center gap-3 mt-3">
-        <span style="width:44px;border-top:1px solid {C.gold};display:inline-block"></span>
-        <span class="wb-serif" style="font-style:italic;font-size:16px;color:{C.gold}">{dateStr}</span>
-        <span style="width:44px;border-top:1px solid {C.gold};display:inline-block"></span>
-      </div>
+  <div class="w-full max-w-md mx-auto" style="position:relative;z-index:1">
+    <!-- invitation card, same as the planner's home header -->
+    <div class="text-center px-5 pt-6 pb-7 relative overflow-hidden" style="background:{C.card};border:1px solid {C.line};border-radius:16px;isolation:isolate">
+      <Sprig corner="bl" size={72} />
+      <Sprig corner="br" size={72} />
+      <div class="text-xs uppercase tracking-widest mb-1" style="color:{C.gold}">❦ &nbsp;The Wedding of&nbsp; ❦</div>
+      <h1 class="wb-serif" style="margin:0;font-size:clamp(28px,8vw,36px);font-weight:600;line-height:1.15">{settings.couple || "Our Wedding"}</h1>
+      <div class="text-sm mt-2" style="color:{C.muted}">{dateStr}</div>
       {#if settings.venueName}
-        <div class="text-sm mt-2" style="color:{C.muted}">📍 {settings.venueName}</div>
+        <div class="text-sm mt-1" style="color:{C.muted}">📍 {settings.venueName}</div>
+      {/if}
+      {#if daysLeft !== null && daysLeft >= 0}
+        <div class="mt-3"><Pill tone="gold">{daysLeft === 0 ? "It's today! 🎉" : daysLeft === 1 ? "Tomorrow" : `${daysLeft} days to go`}</Pill></div>
       {/if}
       {#if settings.venueMaps || settings.venueWaze}
-        <div class="flex gap-2 justify-center mt-2 flex-wrap">
+        <div class="flex gap-2 justify-center mt-3 flex-wrap">
           {#if settings.venueMaps}
-            <a
-              href={settings.venueMaps}
-              target="_blank"
-              rel="noreferrer"
-              style="padding:5px 14px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid {C.line};background:{C.card};color:{C.green}"
-            >
-              🗺️ Google Maps
-            </a>
+            <a class="wb-rsvp-link" href={settings.venueMaps} target="_blank" rel="noreferrer" style="border-color:{C.line};background:{C.soft};color:{C.green}">🗺️ Google Maps</a>
           {/if}
           {#if settings.venueWaze}
-            <a
-              href={settings.venueWaze}
-              target="_blank"
-              rel="noreferrer"
-              style="padding:5px 14px;border-radius:999px;font-size:12px;font-weight:600;text-decoration:none;border:1px solid {C.line};background:{C.card};color:{C.green}"
-            >
-              🚗 Waze
-            </a>
+            <a class="wb-rsvp-link" href={settings.venueWaze} target="_blank" rel="noreferrer" style="border-color:{C.line};background:{C.soft};color:{C.green}">🚗 Waze</a>
           {/if}
         </div>
       {/if}
-      <div class="wb-serif" style="font-size:22px;font-weight:600;margin-top:16px;color:{C.ink}">Will you join us?</div>
     </div>
 
+    <div class="my-4"><Flourish /></div>
+
     {#key step}
-    <div in:rise={{ y: 12, duration: 340 }}>
+    <div in:rise={{ y: 12, duration: 340 }} class="px-5 py-6" style="background:{C.card};border:1px solid {C.line};border-radius:16px">
     {#if !data}
-      <Card style="{cardStyle};border-top:3px solid {C.gold}">
-        <span style="color:{C.muted}">Loading…</span>
-      </Card>
+      <div class="text-center text-sm" style="color:{C.muted}">Loading…</div>
     {:else if done}
-      <Card style="{cardStyle};border-top:3px solid {C.gold}">
-        <div class="text-center">
-          <div class="wb-bounce" style="font-size:44px;line-height:1">{coming === "yes" ? "🥂" : "💛"}</div>
-          <div class="wb-serif" style="font-size:26px;font-weight:700;margin-top:10px">
-            {coming === "yes" ? "Wonderful — see you there!" : "We'll miss you"}
-          </div>
-          <p class="text-sm mt-2" style="color:{C.muted}">
-            {sel.name} · {coming === "yes" ? `${num(pax)} pax confirmed` : "declined with our thanks for letting us know"}
-          </p>
-          <div class="mt-5">
-            <Btn kind="gold" onclick={reset}>✓ Done</Btn>
-          </div>
-        </div>
-      </Card>
-    {:else if !sel}
-      <Card style="{cardStyle};border-top:3px solid {C.gold}">
-        <div class="text-center mb-3 wb-serif" style="font-size:20px;font-weight:600">Find your invitation</div>
-        <!-- svelte-ignore a11y_autofocus -->
-        <input
-          class="wb-input"
-          style="border-radius:999px;padding:13px 20px;text-align:center;font-size:15px"
-          bind:value={search}
-          placeholder="Type your name…"
-          autofocus
-        />
-        <div class="grid gap-2 mt-3">
-          {#each matches as g (g.id)}
-            <button
-              onclick={() => pick(g)}
-              class="text-left p-3"
-              style="background:{C.soft};border:1px solid {C.line};border-radius:10px;cursor:pointer;color:{C.ink}"
-            >
-              <span class="font-semibold">{g.name}</span>
-              <span class="text-xs" style="color:{C.muted}"> · invited with {g.invitedPax} pax{g.group ? ` · ${g.group}` : ""}</span>
-              {#if !g.name.toLowerCase().includes(q) && membersOf(g).some((m) => m.name.toLowerCase().includes(q))}
-                <span class="text-xs" style="color:{C.gold}"> · {membersOf(g).find((m) => m.name.toLowerCase().includes(q)).name} is in this party</span>
-              {/if}
-              {#if g.rsvp !== "pending"}
-                <span class="text-xs" style="color:{g.rsvp === 'yes' ? C.green : C.red}">
-                  · replied: {g.rsvp === "yes" ? "attending" : "declined"} (you can change it)
-                </span>
-              {/if}
-            </button>
-          {/each}
-          {#if q.length >= 2 && matches.length === 0}
-            <span class="text-sm" style="color:{C.muted}">No invitation found under that name — please check with the couple.</span>
+      <div class="text-center">
+        <div class="wb-bounce" style="font-size:40px;line-height:1">{coming === "yes" ? "🥂" : "💛"}</div>
+        <h2 class="wb-serif" style="margin:10px 0 0;font-size:26px;font-weight:600">
+          {coming === "yes" ? "See you there!" : "We'll miss you"}
+        </h2>
+        <p class="text-sm mt-1" style="color:{C.muted}">
+          {coming === "yes" ? "Your reply is in. Here's what we have:" : `Thank you for letting us know, ${sel.name}.`}
+        </p>
+      </div>
+      {#if coming === "yes"}
+        <div class="mt-4 grid gap-1 p-3 text-sm" style="background:{C.soft};border:1px solid {C.line};border-radius:12px">
+          <div class="flex justify-between gap-3"><span style="color:{C.muted}">Invitation</span><b class="text-right">{sel.name}</b></div>
+          {#if comingNames.length}
+            <div class="flex justify-between gap-3"><span style="color:{C.muted}">Coming</span><span class="text-right">{comingNames.map((m) => m.name + (m.type === "baby" ? " 👶" : (memberDiets[m.name] === "veg" ? " 🥗" : ""))).join(", ")}</span></div>
+          {/if}
+          <div class="flex justify-between gap-3"><span style="color:{C.muted}">Seats</span><b>{num(pax)}{num(babies) > 0 ? ` (incl. ${num(babies)} baby${num(babies) === 1 ? "" : "s"})` : ""}</b></div>
+          {#if !comingNames.length && num(vegCount) > 0}
+            <div class="flex justify-between gap-3"><span style="color:{C.muted}">Vegetarian</span><b>{Math.min(num(vegCount), num(pax))}</b></div>
+          {/if}
+          {#if dietary.trim()}
+            <div class="flex justify-between gap-3"><span style="color:{C.muted}">Notes</span><span class="text-right">{dietary.trim()}</span></div>
           {/if}
         </div>
-      </Card>
+      {/if}
+      <div class="mt-5 grid gap-2">
+        <Btn kind="ghost" onclick={edit}>✎ Change my reply</Btn>
+        <button type="button" onclick={reset} class="text-sm" style="background:none;border:none;color:{C.muted};cursor:pointer;text-decoration:underline;padding:6px">Reply for someone else</button>
+      </div>
+    {:else if !sel}
+      <h2 class="wb-serif text-center" style="margin:0;font-size:24px;font-weight:600">Will you join us?</h2>
+      <p class="text-sm text-center mt-1 mb-4" style="color:{C.muted}">Type your name to find your invitation.</p>
+      <!-- svelte-ignore a11y_autofocus -->
+      <input
+        class="wb-input"
+        style="border-radius:999px;padding:13px 20px;text-align:center;font-size:16px"
+        bind:value={search}
+        placeholder="Type your name…"
+        aria-label="Your name"
+        autocomplete="name"
+        autofocus
+      />
+      <div class="grid gap-2 mt-3">
+        {#each matches as g (g.id)}
+          {@const via = !g.name.toLowerCase().includes(q) && membersOf(g).find((m) => m.name.toLowerCase().includes(q))}
+          <button
+            type="button"
+            onclick={() => pick(g)}
+            class="text-left px-4 py-3 flex items-center gap-3"
+            style="background:{C.soft};border:1px solid {C.line};border-radius:12px;cursor:pointer;color:{C.ink};min-height:52px"
+          >
+            <span class="flex-1 min-w-0">
+              <span class="font-semibold block truncate">{g.name}</span>
+              {#if via}<span class="text-xs" style="color:{C.muted}">{via.name} is in this invitation</span>{/if}
+            </span>
+            <span style="color:{C.muted};font-size:20px">›</span>
+          </button>
+        {/each}
+        {#if q.length >= 3 && matches.length === 0}
+          <p class="text-sm text-center" style="color:{C.muted}">We couldn't find that name. Try how it's written on your invitation, or message the couple.</p>
+        {/if}
+      </div>
     {:else}
-      <Card style="{cardStyle};border-top:3px solid {C.gold}">
-        <div class="flex items-center justify-between">
-          <div class="wb-serif" style="font-size:24px;font-weight:700">{sel.name}</div>
-          <Btn kind="ghost" small onclick={() => (sel = null)}>Not you?</Btn>
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="wb-serif" style="margin:0;font-size:24px;font-weight:600;line-height:1.2">{sel.name}</h2>
+          <p class="text-xs mt-1" style="color:{C.muted}">
+            Invitation for {num(sel.invitedPax) || 1}{sel.rsvp === "yes" ? " · you replied: attending" : sel.rsvp === "no" ? " · you replied: can't make it" : ""}
+          </p>
         </div>
-        <p class="text-xs mt-1" style="color:{C.muted}">You're invited with {sel.invitedPax} pax</p>
+        <Btn kind="ghost" small onclick={() => (sel = null)}>Not you?</Btn>
+      </div>
 
-        <div class="flex gap-2 mt-4">
-          {@render choiceButton(coming === "yes", C.green, C.greenSoft, "🎉 Joyfully attending", () => (coming = "yes"))}
-          {@render choiceButton(coming === "no", C.red, C.redSoft, "Regretfully can't", () => (coming = "no"))}
-        </div>
+      <div class="flex gap-2 mt-4">
+        {@render choiceButton(coming === "yes", C.green, C.greenSoft, "🎉 I'll be there", () => (coming = "yes"))}
+        {@render choiceButton(coming === "no", C.red, C.redSoft, "Can't make it", () => (coming = "no"))}
+      </div>
 
-        {#if coming === "yes"}
-          <div class="mt-4 grid gap-3">
-            {#if membersOf(sel).length > 0}
+      {#if coming === "yes"}
+        <div class="mt-5 grid gap-4" in:rise={{ y: 8, duration: 260 }}>
+          {#if membersOf(sel).length > 0}
+            <div>
+              <div class="text-sm font-semibold mb-2">Who's coming?</div>
+              <div class="flex flex-wrap gap-2">
+                <!-- keyed by index: real data can contain duplicate member names -->
+                {#each membersOf(sel) as m, i (i)}
+                  {@const on = selMembers.includes(m.name)}
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onclick={() => toggleSelMember(m, on)}
+                    style="min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid {on ? C.green : C.line};background:{on ? C.greenSoft : C.card};color:{on ? C.green : C.muted};text-decoration:{on ? 'none' : 'line-through'}"
+                  >
+                    {on ? "✓ " : ""}{m.name}{m.type === "baby" ? " 👶" : ""}
+                  </button>
+                {/each}
+              </div>
+              <p class="text-xs mt-2" style="color:{C.muted}">Tap a name to leave them out. {selMembers.length} coming{num(babies) > 0 ? `, incl. ${num(babies)} baby` : ""}.</p>
+            </div>
+            {#if membersOf(sel).filter((m) => selMembers.includes(m.name) && m.type !== "baby").length > 0}
               <div>
-                <div class="mb-2" style="color:{C.gold};letter-spacing:2px;font-size:11px;font-weight:700;text-transform:uppercase">
-                  Who's coming? — tap names to toggle
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <!-- keyed by index: real data can contain duplicate member names -->
-                  {#each membersOf(sel) as m, i (i)}
-                    {@const on = selMembers.includes(m.name)}
-                    <button
-                      onclick={() => toggleSelMember(m, on)}
-                      style="padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid {on ? C.green : C.line};background:{on ? C.greenSoft : C.card};color:{on ? C.green : C.muted};text-decoration:{on ? 'none' : 'line-through'}"
-                    >
-                      {on ? "✓ " : ""}{m.name}{m.type === "baby" ? " 👶" : ""}
-                    </button>
+                <div class="text-sm font-semibold mb-2">Meals</div>
+                <div class="grid gap-2">
+                  {#each membersOf(sel).filter((m) => selMembers.includes(m.name) && m.type !== "baby") as m, i (i)}
+                    <div class="wb-rsvp-step" style="border-color:{C.line}">
+                      <span class="text-sm min-w-0 truncate">{m.name}</span>
+                      <div class="flex gap-1 flex-shrink-0">
+                        {#each [["non", "Regular"], ["veg", "Veg 🥗"]] as [k, label] (k)}
+                          {@const on = (memberDiets[m.name] || "non") === k}
+                          <button
+                            type="button"
+                            aria-pressed={on}
+                            onclick={() => (memberDiets = { ...memberDiets, [m.name]: k })}
+                            style="min-height:36px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid {on ? C.green : C.line};background:{on ? C.greenSoft : C.card};color:{on ? C.green : C.muted}"
+                          >
+                            {label}
+                          </button>
+                        {/each}
+                      </div>
+                    </div>
                   {/each}
                 </div>
-                <p class="text-xs mt-2" style="color:{C.muted}">
-                  Coming: <b style="color:{C.green}">{selMembers.length} pax</b>{num(babies) > 0 ? ` · ${num(babies)} 👶 (babies aren't counted for food)` : ""}
-                </p>
-                {#if membersOf(sel).filter((m) => selMembers.includes(m.name) && m.type !== "baby").length > 0}
-                  <div class="mt-4">
-                    <div class="mb-2" style="color:{C.gold};letter-spacing:2px;font-size:11px;font-weight:700;text-transform:uppercase">
-                      Meal preference
-                    </div>
-                    <div class="grid gap-2 p-3" style="background:{C.soft};border:1px solid {C.line};border-radius:12px">
-                      {#each membersOf(sel).filter((m) => selMembers.includes(m.name) && m.type !== "baby") as m, i (i)}
-                        <div class="flex items-center gap-2 flex-wrap">
-                          <span class="text-sm" style="min-width:120px">{m.name}</span>
-                          {#each [["non", "Non-vegetarian"], ["veg", "Vegetarian 🥗"]] as [k, label] (k)}
-                            {@const on = (memberDiets[m.name] || "non") === k}
-                            <button
-                              onclick={() => (memberDiets = { ...memberDiets, [m.name]: k })}
-                              style="padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid {on ? C.green : C.line};background:{on ? C.greenSoft : C.card};color:{on ? C.green : C.muted}"
-                            >
-                              {label}
-                            </button>
-                          {/each}
-                        </div>
-                      {/each}
-                    </div>
-                  </div>
-                {/if}
               </div>
-            {:else}
-              <div class="flex gap-3 flex-wrap items-end">
-                <Field label="How many of you are coming? (everyone, incl. babies)">
-                  <input class="wb-input" style="width:130px" type="number" min="1" max={num(sel.invitedPax) || undefined} bind:value={pax} />
-                </Field>
-                <Field label="…of which babies 👶">
-                  <input class="wb-input" style="width:110px" type="number" min="0" bind:value={babies} />
-                </Field>
-                <Field label="…vegetarian meals 🥗">
-                  <input class="wb-input" style="width:110px" type="number" min="0" bind:value={vegCount} />
-                </Field>
-              </div>
-              <p class="text-xs" style="color:{C.muted};margin-top:-4px">
-                Count everyone in the total — e.g. 3 adults + 1 baby = 4, of which 1 baby. Babies are noted so no seat's
-                worth of food is prepared for them.
-              </p>
             {/if}
-            <div>
-              <div class="mb-2" style="color:{C.gold};letter-spacing:2px;font-size:11px;font-weight:700;text-transform:uppercase">
-                Notes (optional)
-              </div>
-              <input
-                class="wb-input"
-                style="border-radius:12px;padding:11px 14px"
-                bind:value={dietary}
-                placeholder="Halal, allergies, baby chair, anything we should know…"
-              />
+          {:else}
+            <div class="grid gap-2">
+              {@render stepper("People coming", pax, (v) => (pax = v), 1, num(sel.invitedPax) || Infinity)}
+              {@render stepper("Babies 👶", babies, (v) => (babies = v), 0, Math.max(0, num(pax) - 1))}
+              {@render stepper("Veg meals 🥗", vegCount, (v) => (vegCount = v), 0, num(pax) || 1)}
+              <p class="text-xs" style="color:{C.muted}">Babies get a seat but no meal.</p>
             </div>
+          {/if}
+          <div>
+            <label class="text-sm font-semibold mb-2 block" for="rsvp-notes">Anything we should know? <span style="color:{C.muted};font-weight:400">(optional)</span></label>
+            <input
+              id="rsvp-notes"
+              class="wb-input"
+              style="border-radius:12px;padding:11px 14px"
+              bind:value={dietary}
+              placeholder="Halal, allergies, baby chair…"
+            />
           </div>
-        {/if}
-
-        {#if err}
-          <div class="text-xs mt-3" style="color:{C.red}">{err}</div>
-        {/if}
-        <div class="mt-5">
-          <button
-            onclick={submit}
-            disabled={submitDisabled}
-            style="width:100%;padding:14px 16px;border-radius:999px;font-size:16px;font-weight:700;border:1px solid transparent;cursor:{submitDisabled ? 'not-allowed' : 'pointer'};opacity:{submitDisabled ? 0.5 : 1};background:{C.gold};color:{C.onGold};transition:opacity .15s"
-          >
-            {busy ? "Sending…" : "Send reply 💌"}
-          </button>
         </div>
-      </Card>
+      {/if}
+
+      {#if err}
+        <div class="text-sm mt-3" style="color:{C.red}">{err}</div>
+      {/if}
+      <div class="mt-5">
+        <button
+          type="button"
+          onclick={submit}
+          disabled={submitDisabled}
+          style="width:100%;min-height:50px;padding:12px 16px;border-radius:999px;font-size:16px;font-weight:700;border:1px solid transparent;cursor:{submitDisabled ? 'not-allowed' : 'pointer'};opacity:{submitDisabled ? 0.5 : 1};background:{C.gold};color:{C.onGold};transition:opacity .15s"
+        >
+          {busy ? "Sending…" : "Send reply 💌"}
+        </button>
+      </div>
     {/if}
     </div>
     {/key}
 
     {#if !locked}
       <p class="text-xs text-center mt-4">
-        <button onclick={onBack} style="background:none;border:none;color:{C.muted};cursor:pointer;text-decoration:underline">
+        <button type="button" onclick={onBack} style="background:none;border:none;color:{C.muted};cursor:pointer;text-decoration:underline">
           Planner sign-in
         </button>
       </p>
