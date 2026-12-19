@@ -48,6 +48,11 @@
   });
 
   const settings = $derived((data && data.settings) || {});
+  // guest-facing extras under the reply card: the chosen colours and the Q&A
+  const guestPalette = $derived(
+    data && settings.paletteOnRsvp !== false ? (data.palettes || []).find((p) => p.chosen && (p.colors || []).length) || null : null
+  );
+  const faqShown = $derived(((data && data.faq) || []).filter((f) => (f.q || "").trim() && (f.a || "").trim()));
   const guests = $derived((data && data.guests) || []);
   const q = $derived(search.trim().toLowerCase());
   const matches = $derived(
@@ -473,6 +478,38 @@
     {/if}
     </div>
     {/key}
+
+    {#if guestPalette}
+      <section class="mt-4 px-5 py-6 text-center" style="background:{C.card};border:1px solid {C.line};border-radius:16px" aria-labelledby="rsvp-colours">
+        <h2 id="rsvp-colours" class="wb-serif" style="margin:0;font-size:22px;font-weight:600">Our colours</h2>
+        {#if settings.paletteGuestNote}
+          <p class="text-sm mt-1" style="color:{C.muted};white-space:pre-wrap">{settings.paletteGuestNote}</p>
+        {/if}
+        <ul class="wb-rsvp-colours mt-4">
+          {#each guestPalette.colors as c (c.id)}
+            <li>
+              <span class="wb-rsvp-dot" style="background:{c.hex};border-color:{C.line}" aria-hidden="true"></span>
+              <span class="text-xs" style="color:{C.ink}">{c.name || c.hex}</span>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+
+    {#if faqShown.length}
+      <section class="mt-4 px-5 py-6" style="background:{C.card};border:1px solid {C.line};border-radius:16px" aria-labelledby="rsvp-faq">
+        <h2 id="rsvp-faq" class="wb-serif text-center" style="margin:0 0 10px;font-size:22px;font-weight:600">Questions & answers</h2>
+        {#each faqShown as f (f.id)}
+          <details class="wb-faq" style="border-color:{C.line}">
+            <summary style="color:{C.ink}">
+              <span class="flex-1">{f.q}</span>
+              <svg class="wb-faq-chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke={C.muted} stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </summary>
+            <p class="text-sm" style="color:{C.muted};white-space:pre-wrap;margin:0 0 12px">{f.a}</p>
+          </details>
+        {/each}
+      </section>
+    {/if}
 
     {#if !locked}
       <p class="text-xs text-center mt-4">

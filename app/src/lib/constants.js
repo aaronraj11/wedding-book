@@ -67,6 +67,7 @@ export const EMPTY = {
   team: [],
   runsheet: [],
   palettes: [],
+  faq: [], // questions and answers shown on the guests' RSVP page
   trash: [],
   bufferPct: 10,
   budgetTarget: "",

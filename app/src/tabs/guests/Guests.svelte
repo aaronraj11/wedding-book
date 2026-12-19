@@ -15,6 +15,7 @@
   import MemberRows from "../../components/MemberRows.svelte";
   import GroupSelect from "../../components/GroupSelect.svelte";
   import InvitePanel from "./InvitePanel.svelte";
+  import GuestFaq from "./GuestFaq.svelte";
   import FamilyTree from "./FamilyTree.svelte";
   import Sheet from "../../components/Sheet.svelte";
   import OptionList from "../../components/OptionList.svelte";
@@ -32,6 +33,7 @@
   let sheet = $state(null); // "filter" | "more" | null
   let adding = $state(false);
   let showInvites = $state(false);
+  let showFaq = $state(false);
   let showClashes = $state(false);
   let search = $state("");
   let view = $state("tree");
@@ -558,6 +560,10 @@
     <div transition:reveal><InvitePanel {pool} onClose={() => (showInvites = false)} /></div>
   {/if}
 
+  {#if !readonly && showFaq}
+    <div transition:reveal><GuestFaq onClose={() => (showFaq = false)} /></div>
+  {/if}
+
   {#if manageGroups}
   <div transition:reveal>
     <Card>
@@ -719,6 +725,11 @@
         <span style="font-size:20px">💬</span>
         <span class="flex-1"><b>WhatsApp invitations</b><br /><span class="text-xs" style="color:{C.muted}">Message template and bulk sending</span></span>
         {#if showInvites}<span class="text-xs" style="color:{C.green}">On screen</span>{/if}
+      </button>
+      <button style="border-color:{C.line};color:{C.ink}" onclick={() => ((showFaq = !showFaq), (sheet = null))}>
+        <span style="font-size:20px">❓</span>
+        <span class="flex-1"><b>Questions & answers</b><br /><span class="text-xs" style="color:{C.muted}">Shown to guests on the RSVP page</span></span>
+        {#if showFaq}<span class="text-xs" style="color:{C.green}">On screen</span>{/if}
       </button>
       <button style="border-color:{C.line};color:{C.ink}" onclick={() => ((manageGroups = !manageGroups), (sheet = null))}>
         <span style="font-size:20px">🏷️</span>

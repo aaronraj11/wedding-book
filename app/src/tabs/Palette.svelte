@@ -15,6 +15,8 @@
   let { readonly = false } = $props();
 
   const palettes = $derived(wd.data.palettes || []);
+  const settings = $derived(wd.data.settings || {});
+  const setSettings = (p) => up({ settings: { ...settings, ...p } });
   const setPalettes = (next) => up({ palettes: next });
   const patchPal = (id, p) => setPalettes(palettes.map((x) => (x.id === id ? { ...x, ...p } : x)));
   const patchColor = (pid, cid, p) =>
@@ -261,6 +263,18 @@
           {#if p.note}<div class="text-sm mt-2" style="color:{C.muted};white-space:pre-wrap">{p.note}</div>{/if}
         {:else}
           <textarea class="wb-input mt-3 w-full" rows="2" value={p.note} oninput={(e) => patchPal(p.id, { note: e.target.value })} placeholder="Notes: where each colour goes (drapes, bridesmaids, flowers…)" style="font-size:14px;resize:vertical"></textarea>
+          {#if p.chosen}
+            <div class="mt-3 p-3" style="background:{C.soft};border:1px solid {C.line};border-radius:12px">
+              <label class="flex items-center gap-2 text-sm font-semibold" style="cursor:pointer">
+                <input type="checkbox" checked={settings.paletteOnRsvp !== false} onchange={(e) => setSettings({ paletteOnRsvp: e.target.checked })} style="width:18px;height:18px;accent-color:{C.green}" />
+                Show these colours on the guests' RSVP page
+              </label>
+              {#if settings.paletteOnRsvp !== false}
+                <textarea class="wb-input mt-2 w-full" rows="2" value={settings.paletteGuestNote || ""} oninput={(e) => setSettings({ paletteGuestNote: e.target.value })} placeholder="Message for guests, e.g. We'd love you to wear our colours. Please leave white for the bride." aria-label="Message for guests about the colours" style="font-size:14px;resize:vertical"></textarea>
+                <p class="text-xs mt-1" style="color:{C.muted}">Guests see the colours with their names and this message. Your notes above stay private.</p>
+              {/if}
+            </div>
+          {/if}
           <div class="flex gap-2 mt-2 items-center flex-wrap">
             <Btn kind={p.chosen ? "ghost" : "gold"} small onclick={() => choose(p.id)}>{p.chosen ? "Unmark chosen" : "★ Choose this palette"}</Btn>
             <div class="flex-1"></div>
