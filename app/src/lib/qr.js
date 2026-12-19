@@ -132,14 +132,15 @@ function divider(x, cx, y, w) {
   leaf(x, cx + 38, y, 0, 26);
   bloom(x, cx, y, 16);
 }
-// the code itself: round dots and soft-cornered eyes
+// the code itself: soft-cornered modules (touching, so scanners read them
+// as reliably as plain squares; round dots failed at some sizes) and eyes
+export const DOT_R = 0.3;
 export function drawQr(x, text, X, Y, size) {
   const { n, dots, eyes } = qrShapes(text);
   const m = size / n;
   x.fillStyle = QR_INK;
   for (const [r, c] of dots) {
-    x.beginPath();
-    x.arc(X + (c + 0.5) * m, Y + (r + 0.5) * m, m * 0.46, 0, Math.PI * 2);
+    rr(x, X + c * m, Y + r * m, m, m, DOT_R * m);
     x.fill();
   }
   for (const [r, c] of eyes) {
@@ -156,62 +157,77 @@ export function drawQr(x, text, X, Y, size) {
   }
 }
 
-// d: { couple, when, venue, guest, rows: [{ name, pref, tone }], notes }
-export async function qrCanvas(text, d) {
-  try {
-    await Promise.all([document.fonts.load(`600 80px ${SERIF}`), document.fonts.load(`400 30px ${SANS}`), document.fonts.load(`600 30px ${SANS}`)]);
-  } catch (e) {
-    /* fall back to system fonts */
+// ---- text that always fits: shrink, then wrap, then cut with "…" ----
+function ellipsize(x, text, maxW) {
+  if (x.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && x.measureText(t + "…").width > maxW) t = t.slice(0, -1);
+  return t.trimEnd() + "…";
+}
+// largest size from big down to small where the text fits in maxLines lines
+function fitLines(x, text, maxW, weight, family, big, small, maxLines) {
+  text = String(text || "").trim();
+  for (let size = big; size >= small; size -= 2) {
+    x.font = `${weight} ${size}px ${family}`;
+    const lines = wrap(x, text, maxW);
+    if (lines.length <= maxLines && lines.every((l) => x.measureText(l).width <= maxW)) return { size, lines };
   }
-  const W = 1080, PAD = 60, IN = 120;
-  const cv = document.createElement("canvas");
-  let x = cv.getContext("2d");
-  x.font = `400 30px ${SANS}`;
-  const notes = d.notes ? wrap(x, `Notes: ${d.notes}`, W - IN * 2 - 40) : [];
-  const rows = d.rows || [];
-  // content ends below the party box and notes; leave the corner sprigs and
-  // the footer their own space underneath
-  const end = 1128 + (rows.length ? 14 + rows.length * 62 + 26 : 0) + (notes.length ? 24 + notes.length * 40 : 0);
-  const H = end + 260;
-  cv.width = W;
-  cv.height = H;
-  x = cv.getContext("2d");
+  x.font = `${weight} ${small}px ${family}`;
+  const lines = wrap(x, text, maxW).slice(0, maxLines);
+  const all = wrap(x, text, maxW);
+  if (all.length > maxLines) lines[maxLines - 1] += " …";
+  return { size: small, lines: lines.map((l) => ellipsize(x, l, maxW)) };
+}
+function drawLines(x, block, weight, family, color, cx, y, lh) {
+  x.font = `${weight} ${block.size}px ${family}`;
+  x.fillStyle = color;
+  block.lines.forEach((l, i) => x.fillText(l, cx, y + i * lh));
+  return y + (block.lines.length - 1) * lh;
+}
+
+const W = 1080, PAD = 60, IN = 120, CW = W - IN * 2;
+const MAX_AREA = 12e6; // pixels: comfortably under what phones will save
+const NOTE_LINES = 6;
+
+// Draws the pass content from the top and returns where it ends. Run once on
+// a scratch canvas to measure, then again for real with the final height.
+function paint(x, text, d, H) {
   x.textAlign = "center";
   x.textBaseline = "alphabetic";
-  // backdrop and card
-  x.fillStyle = P.ivory;
-  x.fillRect(0, 0, W, H);
-  x.fillStyle = P.card;
-  rr(x, PAD, PAD, W - PAD * 2, H - PAD * 2, 36);
-  x.fill();
-  x.strokeStyle = P.line;
-  x.lineWidth = 2;
-  x.stroke();
-  x.strokeStyle = P.gold;
-  x.globalAlpha = 0.45;
-  rr(x, PAD + 16, PAD + 16, W - PAD * 2 - 32, H - PAD * 2 - 32, 26);
-  x.stroke();
-  x.globalAlpha = 1;
-  sprig(x, PAD + 18, PAD + 18, 1, 1, 1.15);
-  sprig(x, W - PAD - 18, PAD + 18, -1, 1, 1.15);
-  sprig(x, PAD + 18, H - PAD - 18, 1, -1, 1.15);
-  sprig(x, W - PAD - 18, H - PAD - 18, -1, -1, 1.15);
+  if (H) {
+    x.fillStyle = P.ivory;
+    x.fillRect(0, 0, W, H);
+    x.fillStyle = P.card;
+    rr(x, PAD, PAD, W - PAD * 2, H - PAD * 2, 36);
+    x.fill();
+    x.strokeStyle = P.line;
+    x.lineWidth = 2;
+    x.stroke();
+    x.strokeStyle = P.gold;
+    x.globalAlpha = 0.45;
+    rr(x, PAD + 16, PAD + 16, W - PAD * 2 - 32, H - PAD * 2 - 32, 26);
+    x.stroke();
+    x.globalAlpha = 1;
+    sprig(x, PAD + 18, PAD + 18, 1, 1, 1.15);
+    sprig(x, W - PAD - 18, PAD + 18, -1, 1, 1.15);
+    sprig(x, PAD + 18, H - PAD - 18, 1, -1, 1.15);
+    sprig(x, W - PAD - 18, H - PAD - 18, -1, -1, 1.15);
+  }
   // heading
   let y = 210;
   x.fillStyle = P.gold;
   x.font = `500 26px ${SANS}`;
   spaced(x, "THE WEDDING OF", W / 2, y, 7);
-  y += 80;
-  x.fillStyle = P.ink;
-  x.font = `600 76px ${SERIF}`;
-  x.fillText(d.couple || "Our Wedding", W / 2, y, W - IN * 2);
-  y += 56;
-  x.fillStyle = P.muted;
-  x.font = `400 30px ${SANS}`;
-  if (d.when) x.fillText(d.when, W / 2, y, W - IN * 2);
-  y += 44;
-  if (d.venue) x.fillText(d.venue, W / 2, y, W - IN * 2);
-  y += 48;
+  const couple = fitLines(x, d.couple || "Our Wedding", CW, 600, SERIF, 76, 50, 2);
+  y += couple.size + 4;
+  y = drawLines(x, couple, 600, SERIF, P.ink, W / 2, y, couple.size * 1.08);
+  for (const t of [d.when, d.venue]) {
+    if (!t) continue;
+    const b = fitLines(x, t, CW, 400, SANS, 30, 24, 2);
+    y += 48;
+    y = drawLines(x, b, 400, SANS, P.muted, W / 2, y, 40);
+  }
+  y += 52;
   divider(x, W / 2, y, 560);
   // the code
   y += 46;
@@ -223,53 +239,107 @@ export async function qrCanvas(text, d) {
   x.lineWidth = 2;
   x.stroke();
   drawQr(x, text, qx, y + 34, QS);
-  y += QS + 68 + 76;
+  y += QS + 68;
   // who it's for
-  x.fillStyle = P.ink;
-  x.font = `600 58px ${SERIF}`;
-  x.fillText(d.guest || "", W / 2, y, W - IN * 2);
-  y += 30;
+  const guest = fitLines(x, d.guest || "", CW, 600, SERIF, 58, 40, 2);
+  y += 20 + guest.size;
+  y = drawLines(x, guest, 600, SERIF, P.ink, W / 2, y, guest.size * 1.1);
+  // everyone coming: one column for a small party, two for a big one
+  const rows = d.rows || [];
   if (rows.length) {
-    const top = y + 14, bw = W - IN * 2, bh = rows.length * 62 + 26;
+    const two = rows.length > 8;
+    const cols = two ? 2 : 1;
+    const perCol = Math.ceil(rows.length / cols);
+    const rowH = two ? 84 : 62;
+    const top = y + 30, bh = perCol * rowH + 26;
     x.fillStyle = P.soft;
-    rr(x, IN, top, bw, bh, 20);
+    rr(x, IN, top, CW, bh, 20);
     x.fill();
     x.strokeStyle = P.line;
+    x.lineWidth = 2;
     x.stroke();
+    if (two) {
+      x.beginPath();
+      x.moveTo(W / 2, top + 20);
+      x.lineTo(W / 2, top + bh - 20);
+      x.stroke();
+    }
+    const cw = CW / cols;
     rows.forEach((r, i) => {
-      const ry = top + 56 + i * 62;
-      if (i) {
+      const col = two ? Math.floor(i / perCol) : 0, k = two ? i % perCol : i;
+      const cx0 = IN + col * cw;
+      const ry = top + 13 + k * rowH;
+      if (k) {
         x.strokeStyle = P.line;
         x.lineWidth = 1.5;
         x.beginPath();
-        x.moveTo(IN + 28, ry - 40);
-        x.lineTo(IN + bw - 28, ry - 40);
+        x.moveTo(cx0 + 28, ry);
+        x.lineTo(cx0 + cw - 28, ry);
         x.stroke();
       }
+      const tone = r.tone === "green" ? P.green : r.tone === "gold" ? P.gold : P.muted;
       x.textAlign = "left";
-      x.fillStyle = P.ink;
-      x.font = `500 32px ${SANS}`;
-      x.fillText(r.name, IN + 32, ry, bw * 0.6);
-      x.textAlign = "right";
-      x.font = `600 28px ${SANS}`;
-      x.fillStyle = r.tone === "green" ? P.green : r.tone === "gold" ? P.gold : P.muted;
-      x.fillText(r.pref, IN + bw - 32, ry);
+      if (two) {
+        // name on top, meal underneath
+        x.font = `500 29px ${SANS}`;
+        x.fillStyle = P.ink;
+        x.fillText(ellipsize(x, r.name, cw - 56), cx0 + 28, ry + 38);
+        x.font = `600 23px ${SANS}`;
+        x.fillStyle = tone;
+        x.fillText(ellipsize(x, r.pref, cw - 56), cx0 + 28, ry + 70);
+      } else {
+        x.font = `600 28px ${SANS}`;
+        const pw = x.measureText(r.pref).width;
+        x.textAlign = "right";
+        x.fillStyle = tone;
+        x.fillText(r.pref, cx0 + cw - 32, ry + 43);
+        x.textAlign = "left";
+        x.font = `500 32px ${SANS}`;
+        x.fillStyle = P.ink;
+        x.fillText(ellipsize(x, r.name, cw - 64 - pw - 24), cx0 + 32, ry + 43);
+      }
       x.textAlign = "center";
     });
     y = top + bh;
   }
-  if (notes.length) {
-    y += 24;
-    x.fillStyle = P.muted;
+  if (d.notes) {
     x.font = `400 30px ${SANS}`;
-    notes.forEach((l) => {
+    const all = wrap(x, `Notes: ${String(d.notes).replace(/\s+/g, " ").trim()}`, CW - 40);
+    const lines = all.slice(0, NOTE_LINES).map((l) => ellipsize(x, l, CW - 40));
+    if (all.length > NOTE_LINES) lines[NOTE_LINES - 1] = ellipsize(x, lines[NOTE_LINES - 1] + " …", CW - 40);
+    x.fillStyle = P.muted;
+    y += 24;
+    lines.forEach((l) => {
       y += 40;
       x.fillText(l, W / 2, y);
     });
   }
-  x.fillStyle = P.muted;
-  x.font = `500 24px ${SANS}`;
-  spaced(x, "SHOW THIS AT CHECK-IN", W / 2, H - PAD - 90, 5);
+  if (H) {
+    x.fillStyle = P.muted;
+    x.font = `500 24px ${SANS}`;
+    spaced(x, "SHOW THIS AT CHECK-IN", W / 2, H - PAD - 90, 5);
+  }
+  return y;
+}
+
+// d: { couple, when, venue, guest, rows: [{ name, pref, tone }], notes }
+export async function qrCanvas(text, d) {
+  try {
+    await Promise.all([document.fonts.load(`600 80px ${SERIF}`), document.fonts.load(`400 30px ${SANS}`), document.fonts.load(`600 30px ${SANS}`)]);
+  } catch (e) {
+    /* fall back to system fonts */
+  }
+  const scratch = document.createElement("canvas");
+  scratch.width = scratch.height = 1;
+  const H = Math.ceil(paint(scratch.getContext("2d"), text, d, 0)) + 260;
+  // a very large party still saves: draw smaller rather than fail
+  const s = Math.min(1, Math.sqrt(MAX_AREA / (W * H)));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(W * s);
+  cv.height = Math.round(H * s);
+  const x = cv.getContext("2d");
+  x.scale(s, s);
+  paint(x, text, d, H);
   return cv;
 }
 export const qrPng = async (text, d) => (await qrCanvas(text, d)).toDataURL("image/png");
